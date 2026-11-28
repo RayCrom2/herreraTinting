@@ -76,20 +76,20 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
         <button
           type="button"
           onClick={() => setIsNonDescendingOrder((prev) => !prev)}
-          className={`w-26 rounded border px-3 py-2 text-sm ${isNonDescendingOrder ? "border-red-600 bg-red-600 text-white font-bold hover:border-red-500 hover:bg-red-500" : "border-zinc-500 text-zinc-200 hover:border-zinc-300 hover:bg-zinc-800"}`}
+          className={`w-26 rounded border px-3 py-2 text-sm ml-auto ${isNonDescendingOrder ? "border-red-600 bg-red-600 text-white font-bold hover:border-red-500 hover:bg-red-500" : "border-zinc-500 text-zinc-200 hover:border-zinc-300 hover:bg-zinc-800"}`}
         >
-          {isNonDescendingOrder ? "Ascending" : "Descending"}
+          {isNonDescendingOrder ? "Oldest First" : "Newest First"}
         </button>
 
         {/* Filter dropdown: shows the current filter, click to pick another */}
-        <div className="relative w-32">
+        <div className="relative w-1/16 ">
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
-            className="flex w-full items-center justify-between rounded border border-zinc-700 px-3 py-2 text-sm capitalize hover:bg-zinc-800"
+            className="flex w-full ml-auto items-center justify-between rounded border border-zinc-700 px-2 py-2 text-sm capitalize hover:bg-zinc-800"
           >
             {selectedOption}
-            <span className="text-zinc-400">{isOpen ? "▲" : "▼"}</span>
+            <span className="text-zinc-400 pl-1">{isOpen ? "▲" : "▼"}</span>
           </button>
 
           {isOpen && (
