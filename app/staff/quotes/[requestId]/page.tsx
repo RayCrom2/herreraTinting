@@ -44,23 +44,26 @@ async function QuoteRequestDetail({
 
   // Database retrieval
   const { supabase } = await requireStaff();
-  const { data: request, error } = await supabase
-    .from("quote_requests")
-    .select(
-      `
+  const [{ data: request, error }, { data: prices, error: pricesError }] =
+    await Promise.all([
+      supabase
+        .from("quote_requests")
+        .select(
+          `
       id, created_at, first_name, last_name, phone,
       vehicle_type, vehicle_year, vehicle_make, vehicle_model, removal_request, old_tint_condition, comment, replied_at,
       quotes ( id, film_type, removal_price_cents, duration_minutes, staff_note, quote_items ( id, section, install, removal, install_price_cents ) )
     `,
-    )
-    .eq("id", requestId)
-    .maybeSingle();
+        )
+        .eq("id", requestId)
+        .maybeSingle(),
+      supabase
+        .from("prices")
+        .select(`vehicle_type, film_type, section, install_price_cents`),
+    ]);
   if (error) throw new Error(`Failed to load quote request: ${error.message}`);
   if (!request) notFound();
 
-  const { data: prices, error: pricesError } = await supabase
-    .from("prices")
-    .select(`vehicle_type, film_type, section, install_price_cents`);
   if (pricesError)
     throw new Error(`Failed to load prices: ${pricesError.message}`);
   if (!prices) notFound();
