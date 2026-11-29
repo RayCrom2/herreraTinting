@@ -65,6 +65,7 @@ export default function PricingForm({
   requestId,
   quotes,
   locked,
+  customerResponded,
   customer,
   vehicleType,
   prices,
@@ -74,6 +75,7 @@ export default function PricingForm({
   requestId: string;
   quotes: PricingQuote[];
   locked: boolean;
+  customerResponded: boolean;
   customer: Customer;
   vehicleType: string | null;
   prices: Price[];
@@ -174,7 +176,6 @@ export default function PricingForm({
       ]),
     );
   });
-
 
   // Picking a type overwrites install prices and minutes with the price list.
   // Anything without a matching row keeps whatever is already typed.
@@ -534,7 +535,10 @@ export default function PricingForm({
             customer={customer}
           />
         ) : (
-          locked && <RecreateLink requestId={requestId} customer={customer} />
+          locked &&
+          !customerResponded && (
+            <RecreateLink requestId={requestId} customer={customer} />
+          )
         )}
       </form>
     </div>

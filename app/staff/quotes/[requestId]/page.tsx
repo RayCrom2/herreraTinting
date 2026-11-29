@@ -50,12 +50,18 @@ async function QuoteRequestDetail({
         .from("quote_requests")
         .select(
           `
-      id, created_at, first_name, last_name, phone,
-      vehicle_type, vehicle_year, vehicle_make, vehicle_model, removal_request, old_tint_condition, comment, replied_at,
-      quotes ( id, film_type, removal_price_cents, duration_minutes, staff_note, quote_items ( id, section, install, removal, install_price_cents ) )
-    `,
+          id, created_at, first_name, last_name, phone,
+          vehicle_type, vehicle_year, vehicle_make, vehicle_model, removal_request, old_tint_condition, comment, replied_at,
+          quotes ( id, film_type, removal_price_cents, duration_minutes, staff_note, quote_items ( id, section, install, removal, install_price_cents ) ),
+          quote_links ( status )
+        `,
         )
         .eq("id", requestId)
+        .order("created_at", {
+          referencedTable: "quote_links",
+          ascending: false,
+        })
+        .limit(1, { referencedTable: "quote_links" })
         .maybeSingle(),
       supabase
         .from("prices")
@@ -104,6 +110,9 @@ async function QuoteRequestDetail({
 ]
 */
   const locked = request.replied_at !== null;
+  const latestLink = request.quote_links[0];
+  const customerResponded =
+    latestLink?.status === "accepted" || latestLink?.status === "declined";
   const vehicleType = request.vehicle_type ?? null;
   // One note for the whole request; it's saved onto every quote, so any quote's copy will do.
   const staffNote = request.quotes[0]?.staff_note ?? "";
@@ -152,6 +161,7 @@ async function QuoteRequestDetail({
         requestId={request.id}
         quotes={quotes}
         locked={locked}
+        customerResponded={customerResponded}
         customer={{ firstName: request.first_name, phone: request.phone }}
         vehicleType={vehicleType}
         prices={prices}
