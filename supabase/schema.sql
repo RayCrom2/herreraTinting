@@ -546,7 +546,7 @@ grant execute on function public.book_appointment(text, date, int) to service_ro
 
 -- 16. Called by the staff "Resend Booking Link" action. Revokes previous booking_link and inserts a 
 -- new entry into the table; this allows staff to resend lost or expired booking links.
-create or replace function public.resend_quote(
+create or replace function public.resend_booking_link(
   p_request_id  uuid,
   p_token_hash  text      -- sha256 of the URL token, computed in the server action
 )
@@ -556,40 +556,41 @@ security invoker          -- runs as the calling staff member, so their grants a
 set search_path = ''
 as $$
 declare
-  v_link_id uuid;
+  v_quote_link_id uuid;
+  v_booking_link_id uuid;
 begin
-  -- "replied_at is not null" ensures that this was a quote that was already sent to the client.
-  perform 1
-  from public.quote_requests
-  where id = p_request_id and replied_at is not null
+  select l.id into v_quote_link_id
+  from public.quote_links l
+  where l.quote_request_id = p_request_id
+    and l.status = 'accepted'
   for update;
 
   if not found then
-    raise exception 'Quote request not found or not sent yet';
+    raise exception 'Quote link not found or was not accepted';
   end if;
 
-  -- As long as the quote wasn't already rejected or accepted, a new link is able to be created
+  update public.booking_links b
+  set status = 'revoked'
+  where b.quote_link_id = v_quote_link_id and b.status = 'active';
+
+  -- As long as the booking link wasn't already used, a new link is able to be created
   if exists (
     select 1
-    from public.quote_links l
-    where l.quote_request_id = p_request_id
-      and l.status in ('accepted', 'declined')
+    from public.booking_links b
+    where b.quote_link_id = v_quote_link_id
+      and b.status = 'used'
   ) then
-    raise exception 'Customer already responded to this quote';
+    raise exception 'Customer already used this booking link';
   end if;
 
-  update public.quote_links l
-    set status = 'revoked'
-    where l.quote_request_id = p_request_id and l.status = 'active';
-  
-  insert into public.quote_links (quote_request_id, token_hash)
-  values (p_request_id, p_token_hash)
-  returning id into v_link_id;
+  insert into public.booking_links (quote_link_id, token_hash)
+  values (v_quote_link_id, p_token_hash)
+  returning id into v_booking_link_id;
 
-  return v_link_id;
+  return v_booking_link_id;
 end;
 $$;
 
 -- Only logged-in staff can send. (Every authenticated user is staff; see claude/memory.md.)
-revoke execute on function public.resend_quote(uuid, text) from public, anon;
-grant execute on function public.resend_quote(uuid, text) to authenticated;
+revoke execute on function public.resend_booking_link(uuid, text) from public, anon;
+grant execute on function public.resend_booking_link(uuid, text) to authenticated;

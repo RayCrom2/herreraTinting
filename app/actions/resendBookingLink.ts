@@ -14,7 +14,7 @@ export async function resendBookingLink(requestId: string, _prevState: SendState
 
     const token = createToken();
 
-    // resend_quote revokes the active link and stores the new hash in one transaction.
+    // resend_booking_link revokes the active link and stores the new hash in one transaction.
     const { error } = await supabase.rpc("resend_booking_link", {
         p_request_id: requestId,
         p_token_hash: hashToken(token),
@@ -23,13 +23,13 @@ export async function resendBookingLink(requestId: string, _prevState: SendState
     if (error) {
         // The function's own messages are safe to show; anything else gets logged.
         if (error.message.includes("not found")) {
-        return { status: "error", message: "This quote was not found or was never sent.", url: null };
+        return { status: "error", message: "No accepted quote was found for this request.", url: null };
         }
-        if (error.message.includes("already responded")) {
-        return { status: "error", message: "Customer already accepted or declined this quote.", url: null };
+        if (error.message.includes("already used this booking link")) {
+        return { status: "error", message: "Customer already used this booking link.", url: null };
         }
-        console.error("Failed to resend quote:", error);
-        return { status: "error", message: "Something went wrong sending the quote. Please try again.", url: null };
+        console.error("Failed to resend booking_link:", error);
+        return { status: "error", message: "Something went wrong sending the booking link. Please try again.", url: null };
     }
 
 
