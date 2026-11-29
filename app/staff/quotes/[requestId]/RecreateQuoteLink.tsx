@@ -5,7 +5,7 @@ import { initialSendState } from "@/app/lib/quote";
 import { resendQuote } from "@/app/actions/resendQuote";
 import CustomerLink, { type Customer } from "./CustomerLink";
 
-export default function RecreateLink({
+export default function RecreateQuoteLink({
   requestId,
   customer,
 }: {

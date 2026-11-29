@@ -19,7 +19,8 @@ import {
   Price,
 } from "../../../lib/quote";
 import CustomerLink, { type Customer } from "./CustomerLink";
-import RecreateLink from "./RecreateLink";
+import RecreateQuoteLink from "./RecreateQuoteLink";
+import RecreateBookingLink from "./RecreateBookingLink";
 import VehicleTypePreset from "./VehicleTypePreset";
 import DisplayTintCondition from "../../components/DisplayTintCondition";
 
@@ -66,6 +67,7 @@ export default function PricingForm({
   quotes,
   locked,
   customerResponded,
+  customerScheduled,
   customer,
   vehicleType,
   prices,
@@ -76,6 +78,7 @@ export default function PricingForm({
   quotes: PricingQuote[];
   locked: boolean;
   customerResponded: boolean;
+  customerScheduled: boolean;
   customer: Customer;
   vehicleType: string | null;
   prices: Price[];
@@ -536,9 +539,12 @@ export default function PricingForm({
           />
         ) : (
           locked &&
-          !customerResponded && (
-            <RecreateLink requestId={requestId} customer={customer} />
-          )
+          ((!customerResponded && (
+            <RecreateQuoteLink requestId={requestId} customer={customer} />
+          )) ||
+            (!customerScheduled && (
+              <RecreateBookingLink requestId={requestId} customer={customer} />
+            )))
         )}
       </form>
     </div>

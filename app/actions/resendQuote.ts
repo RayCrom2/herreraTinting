@@ -9,7 +9,7 @@ export async function resendQuote(requestId: string, _prevState: SendState): Pro
     const { supabase } = await requireStaff();
 
     if (!UUID.test(requestId)) {
-        return { status: "error", message: "...", url: null };
+        return { status: "error", message: "Malformed requestId was received", url: null };
     }
 
     const token = createToken();
