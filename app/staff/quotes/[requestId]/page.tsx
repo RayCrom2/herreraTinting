@@ -44,23 +44,38 @@ async function QuoteRequestDetail({
 
   // Database retrieval
   const { supabase } = await requireStaff();
-  const { data: request, error } = await supabase
-    .from("quote_requests")
-    .select(
-      `
-      id, created_at, first_name, last_name, phone,
-      vehicle_type, vehicle_year, vehicle_make, vehicle_model, removal_request, old_tint_condition, comment, replied_at,
-      quotes ( id, film_type, removal_price_cents, duration_minutes, staff_note, quote_items ( id, section, install, removal, install_price_cents ) )
-    `,
-    )
-    .eq("id", requestId)
-    .maybeSingle();
+  const [{ data: request, error }, { data: prices, error: pricesError }] =
+    await Promise.all([
+      supabase
+        .from("quote_requests")
+        .select(
+          `
+          id, created_at, first_name, last_name, phone,
+          vehicle_type, vehicle_year, vehicle_make, vehicle_model, removal_request, old_tint_condition, comment, replied_at,
+          quotes ( id, film_type, removal_price_cents, duration_minutes, staff_note, quote_items ( id, section, install, removal, install_price_cents ) ),
+          quote_links ( status, booking_links ( status ) )
+          
+        `,
+        )
+        .eq("id", requestId)
+        .order("created_at", {
+          referencedTable: "quote_links",
+          ascending: false,
+        })
+        .limit(1, { referencedTable: "quote_links" })
+        .order("created_at", {
+          referencedTable: "quote_links.booking_links",
+          ascending: false,
+        })
+        .limit(1, { referencedTable: "quote_links.booking_links" })
+        .maybeSingle(),
+      supabase
+        .from("prices")
+        .select(`vehicle_type, film_type, section, install_price_cents`),
+    ]);
   if (error) throw new Error(`Failed to load quote request: ${error.message}`);
   if (!request) notFound();
 
-  const { data: prices, error: pricesError } = await supabase
-    .from("prices")
-    .select(`vehicle_type, film_type, section, install_price_cents`);
   if (pricesError)
     throw new Error(`Failed to load prices: ${pricesError.message}`);
   if (!prices) notFound();
@@ -101,6 +116,12 @@ async function QuoteRequestDetail({
 ]
 */
   const locked = request.replied_at !== null;
+  const latestQuoteLink = request.quote_links[0];
+  const customerResponded =
+    latestQuoteLink?.status === "accepted" ||
+    latestQuoteLink?.status === "declined";
+  const latestBookingLink = latestQuoteLink?.booking_links[0];
+  const customerScheduled = latestBookingLink?.status === "used";
   const vehicleType = request.vehicle_type ?? null;
   // One note for the whole request; it's saved onto every quote, so any quote's copy will do.
   const staffNote = request.quotes[0]?.staff_note ?? "";
@@ -149,6 +170,8 @@ async function QuoteRequestDetail({
         requestId={request.id}
         quotes={quotes}
         locked={locked}
+        customerResponded={customerResponded}
+        customerScheduled={customerScheduled}
         customer={{ firstName: request.first_name, phone: request.phone }}
         vehicleType={vehicleType}
         prices={prices}

@@ -288,7 +288,7 @@ grant execute on function public.send_quote(uuid, text) to authenticated;
 
 
 
--- 9. Called by the staff "Resend quote" action. Revokes previous quote_link and inserts a 
+-- 9. Called by the staff "Resend Quote Link" action. Revokes previous quote_link and inserts a 
 -- new entry into the table; this allows staff to resend lost or expired quotes.
 create or replace function public.resend_quote(
   p_request_id  uuid,
@@ -542,3 +542,55 @@ $$;
 
 revoke execute on function public.book_appointment(text, date, int) from public, anon, authenticated;
 grant execute on function public.book_appointment(text, date, int) to service_role;
+
+
+-- 16. Called by the staff "Resend Booking Link" action. Revokes previous booking_link and inserts a 
+-- new entry into the table; this allows staff to resend lost or expired booking links.
+create or replace function public.resend_booking_link(
+  p_request_id  uuid,
+  p_token_hash  text      -- sha256 of the URL token, computed in the server action
+)
+returns uuid              -- the new booking_links.id
+language plpgsql
+security invoker          -- runs as the calling staff member, so their grants and RLS apply
+set search_path = ''
+as $$
+declare
+  v_quote_link_id uuid;
+  v_booking_link_id uuid;
+begin
+  select l.id into v_quote_link_id
+  from public.quote_links l
+  where l.quote_request_id = p_request_id
+    and l.status = 'accepted'
+  for update;
+
+  if not found then
+    raise exception 'Quote link not found or was not accepted';
+  end if;
+
+  update public.booking_links b
+  set status = 'revoked'
+  where b.quote_link_id = v_quote_link_id and b.status = 'active';
+
+  -- As long as the booking link wasn't already used, a new link is able to be created
+  if exists (
+    select 1
+    from public.booking_links b
+    where b.quote_link_id = v_quote_link_id
+      and b.status = 'used'
+  ) then
+    raise exception 'Customer already used this booking link';
+  end if;
+
+  insert into public.booking_links (quote_link_id, token_hash)
+  values (v_quote_link_id, p_token_hash)
+  returning id into v_booking_link_id;
+
+  return v_booking_link_id;
+end;
+$$;
+
+-- Only logged-in staff can send. (Every authenticated user is staff; see claude/memory.md.)
+revoke execute on function public.resend_booking_link(uuid, text) from public, anon;
+grant execute on function public.resend_booking_link(uuid, text) to authenticated;
