@@ -10,6 +10,7 @@ import {
   toDateString,
   earliestBookableDate,
   latestBookableDate,
+  SHOP_CLOSE,
 } from "@/app/lib/schedule";
 import { bookAppointment } from "@/app/actions/bookAppointment";
 import { type BookingsByDate, conflictsWithBooking } from "@/app/lib/booking";
@@ -41,7 +42,10 @@ export default function DatePicker({
   const [lastYear, lastMonth] = latestBookableDate().split("-").map(Number);
   const endMonth = new Date(lastYear, lastMonth - 1, 1); // month is 0-based here, "12" → 11
 
+  // A slot can't be picked if the job would run past closing, or it clashes with a booking.
+  // book_appointment checks closing time too; this just keeps those slots off the screen.
   function slotIsTaken(day: string, slot: number): boolean {
+    if (slot + durationMinutes > SHOP_CLOSE) return true;
     return (bookings[day] ?? []).some((b) =>
       conflictsWithBooking({ start: slot, end: slot + durationMinutes }, b),
     );

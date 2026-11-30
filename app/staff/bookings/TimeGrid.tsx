@@ -4,7 +4,12 @@ import CalendarHeader, {
   viewHref,
   type CalendarViewName,
 } from "./CalendarHeader";
-import { addDaysToDateString, shopToday } from "@/app/lib/schedule";
+import {
+  addDaysToDateString,
+  SHOP_CLOSE,
+  SHOP_OPEN,
+  shopToday,
+} from "@/app/lib/schedule";
 import {
   jobStyle,
   shortName,
@@ -15,9 +20,10 @@ import {
 import { filmLabels } from "@/app/lib/quote";
 import { shortBookingTime } from "@/app/lib/booking";
 
+// The grid shows operating hours exactly.
 const calendarRange: { open: number; close: number } = {
-  open: 480,
-  close: 1140,
+  open: SHOP_OPEN,
+  close: SHOP_CLOSE,
 };
 
 // Vertical scale: every px position in the grid is (minutes since open) * pxPerMinute.

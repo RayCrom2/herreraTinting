@@ -16,3 +16,15 @@ export function conflictsWithBooking(
 }
 
 export const shortBookingTime = 90;
+
+// Result of the staff rescheduleBooking action. Lives here, not in the action file:
+// a "use server" file may only export async functions.
+export type RescheduleState = {
+  status: "idle" | "saved" | "error";
+  message: string;
+};
+
+export const initialRescheduleState: RescheduleState = {
+  status: "idle",
+  message: "",
+};

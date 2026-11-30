@@ -1,10 +1,15 @@
 import { Suspense } from "react";
 import { requireStaff } from "../../lib/dal";
-import { shopToday, addDaysToDateString } from "../../lib/schedule";
+import {
+  shopToday,
+  addDaysToDateString,
+  toShopTime,
+} from "../../lib/schedule";
 import { isValidDateString, isValidYearAndMonth } from "@/app/lib/validation";
 import {
   groupByShopDay,
   type BookingDetail,
+  type ScheduleByDate,
   type StaffBooking,
 } from "./calendar";
 import BookingDetails from "./BookingDetails";
@@ -105,6 +110,57 @@ async function loadBookingDetails(
   return data as unknown as BookingDetail | null;
 }
 
+// Every scheduled job that hasn't finished yet, grouped by shop day, so the reschedule form can
+// show what's already on the day being picked. Only loaded while a booking's details are open.
+async function loadUpcomingSchedule(
+  supabase: Awaited<ReturnType<typeof requireStaff>>["supabase"],
+): Promise<ScheduleByDate> {
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(
+      `id, starts_at, ends_at, booking_links ( quote_links ( quotes (
+        film_type, quote_requests ( first_name, last_name ))))`,
+    )
+    .eq("status", "scheduled")
+    .gt("ends_at", new Date().toISOString())
+    .order("starts_at");
+
+  if (error) throw new Error(`Failed to load schedule: ${error.message}`);
+
+  // Same to-one embeds as the calendar query, so this is the real shape.
+  const rows = data as unknown as {
+    id: string;
+    starts_at: string;
+    ends_at: string;
+    booking_links: {
+      quote_links: {
+        quotes: {
+          film_type: string | null;
+          quote_requests: { first_name: string; last_name: string | null };
+        } | null;
+      };
+    };
+  }[];
+
+  const byDate: ScheduleByDate = {};
+  for (const row of rows) {
+    const { date, minutes: start } = toShopTime(row.starts_at);
+    const quote = row.booking_links.quote_links.quotes;
+    const request = quote?.quote_requests;
+    byDate[date] ??= [];
+    byDate[date].push({
+      id: row.id,
+      start,
+      end: toShopTime(row.ends_at).minutes,
+      name:
+        [request?.first_name, request?.last_name].filter(Boolean).join(" ") ||
+        "Booking",
+      filmType: quote?.film_type ?? null,
+    });
+  }
+  return byDate;
+}
+
 function visibleDateRange(cal: CalendarView): { start: string; end: string } {
   if (cal.view === "day" || cal.view === "week") {
     const day = cal.date;
@@ -176,9 +232,13 @@ async function BookingsCalendar({
   // The client has no generated schema types, so it guesses every embed is an array.
   // These are all to-one links, which PostgREST returns as objects: StaffBooking is the real shape.
   const byDay = groupByShopDay(bookings as unknown as StaffBooking[], range);
-  const details = cal.bookingId
-    ? await loadBookingDetails(supabase, cal.bookingId)
-    : null;
+  // Both only matter while a booking's details are open; load them side by side.
+  const [details, schedule] = cal.bookingId
+    ? await Promise.all([
+        loadBookingDetails(supabase, cal.bookingId),
+        loadUpcomingSchedule(supabase),
+      ])
+    : [null, {}];
 
   return (
     <>
@@ -188,7 +248,11 @@ async function BookingsCalendar({
         <MonthGrid month={cal.month} range={range} byDay={byDay} />
       )}
       {details && (
-        <BookingDetails booking={details} closeHref={currentViewHref(cal)} />
+        <BookingDetails
+          booking={details}
+          closeHref={currentViewHref(cal)}
+          schedule={schedule}
+        />
       )}
     </>
   );

@@ -10,8 +10,9 @@ import {
   quoteTotalCents,
 } from "@/app/lib/quote";
 import { shopDayFormat, shopTimeFormat } from "@/app/lib/schedule";
-import type { BookingDetail } from "./calendar";
+import type { BookingDetail, ScheduleByDate } from "./calendar";
 import DisplayTintCondition from "../components/DisplayTintCondition";
+import RescheduleBooking from "./RescheduleBooking";
 
 const heading = "text-xs font-semibold uppercase tracking-wide text-zinc-500";
 
@@ -20,9 +21,11 @@ const heading = "text-xs font-semibold uppercase tracking-wide text-zinc-500";
 export default function BookingDetails({
   booking,
   closeHref,
+  schedule,
 }: {
   booking: BookingDetail;
   closeHref: string;
+  schedule: ScheduleByDate; // upcoming jobs, for the reschedule form
 }) {
   const quote = booking.booking_links.quote_links.quotes;
   const request = quote?.quote_requests;
@@ -183,6 +186,17 @@ export default function BookingDetails({
                 </p>
               </div>
             )}
+            <RescheduleBooking
+              bookingId={booking.id}
+              startsAt={booking.starts_at}
+              endsAt={booking.ends_at}
+              customer={{
+                first_name: request.first_name,
+                last_name: request.last_name,
+                phone: request.phone,
+              }}
+              schedule={schedule}
+            />
           </>
         )}
       </div>

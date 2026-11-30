@@ -1,4 +1,9 @@
 export const minutesInDay: number = 1440;
+// Operating hours in minutes after midnight, shop time: open 8:00 AM, close 7:00 PM.
+// No job may start before SHOP_OPEN or finish after SHOP_CLOSE (book_appointment checks
+// the close too). The staff calendar draws exactly this range.
+export const SHOP_OPEN = 480;
+export const SHOP_CLOSE = 1140;
 /*Sun-Sat*/ 
 export const appointmentSlotsByDay: number[][] = [[], [540, 840], [540, 840], [540, 840], [540, 840], [540, 840], [540, 840]];
 export function minutesTo12HourTime(timeInMinutes: number): string {
@@ -60,6 +65,28 @@ export function toShopTime(iso: string): { date: string; minutes: number } {
     date: `${get("year")}-${get("month")}-${get("day")}`,
     minutes: Number(get("hour")) * 60 + Number(get("minute")),
   };
+}
+
+// The reverse of toShopTime: shop date + minutes after midnight -> UTC instant as ISO text.
+// ("2026-11-27", 540) -> "2026-11-27T17:00:00.000Z" (9:00 AM PST). Same job as Postgres'
+// `(date + minutes) at time zone 'America/Los_Angeles'`, and correct across daylight saving.
+export function shopTimeToIso(date: string, minutes: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  // The wall-clock time we want, written as if it were UTC.
+  const target = Date.UTC(y, m - 1, d, 0, minutes);
+
+  // How far the shop's clock is from UTC at instant `ms`, in ms (-8h in PST, -7h in PDT).
+  const offsetAt = (ms: number): number => {
+    const shop = toShopTime(new Date(ms).toISOString());
+    const [sy, sm, sd] = shop.date.split("-").map(Number);
+    return Date.UTC(sy, sm - 1, sd, 0, shop.minutes) - ms;
+  };
+
+  // First guess uses the offset at `target`; the second pass corrects it when the guess
+  // landed on the other side of a daylight-saving switch.
+  let instant = target - offsetAt(target);
+  instant = target - offsetAt(instant);
+  return new Date(instant).toISOString();
 }
 
 // Calendar math on a "YYYY-MM-DD" string; UTC in and out, so no zone can shift it.

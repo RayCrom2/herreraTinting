@@ -63,6 +63,17 @@ export type BookingDetail = {
   };
 };
 
+// The reschedule form's view of other jobs: shop date "YYYY-MM-DD" -> that day's scheduled
+// jobs, earliest first, as minutes after midnight. Built by loadUpcomingSchedule in page.tsx.
+export type ScheduledJob = {
+  id: string;
+  start: number;
+  end: number;
+  name: string;
+  filmType: string | null; // null = removal-only, same as quotes.film_type
+};
+export type ScheduleByDate = Record<string, ScheduledJob[]>;
+
 // One booking placed on the shop's clock: the date it belongs to and its start/end as
 // minutes after midnight, the same shape as appointmentSlotsByDay (540 = 9:00 AM).
 // The day view positions blocks with startMinutes/endMinutes; booking keeps the nested data.

@@ -45,6 +45,10 @@ export async function bookAppointment(_prevState: BookState, formData: FormData)
     if (error.code === "23P01") {
       return { message: "Sorry, that time was just booked. Please pick another time." };
     }
+    // 23514 is book_appointment's closing-time check: this job wouldn't finish by 7:00 PM.
+    if (error.code === "23514") {
+      return { message: "That time wouldn't leave enough time to finish before we close. Please pick an earlier time." };
+    }
     return { message: "Something went wrong. Please try again." };
   }
 

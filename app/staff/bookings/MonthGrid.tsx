@@ -112,7 +112,7 @@ export default function MonthGrid({
           const dayNo = dayNumber(date);
           const inMonth = inCurrentMonth(date, month);
           const dayIsToday = date === today;
-          const closed = isClosed(date);
+          const closed = isClosed(date) || date < today;
           const dayBookings = byDay.get(date) ?? [];
           const hasShortBooking = dayBookings.find(
             (b) => b.endMinutes - b.startMinutes < shortBookingTime,
@@ -122,7 +122,7 @@ export default function MonthGrid({
               key={date}
               className={`min-h-16 p-1 md:min-h-28 md:p-2 ${
                 closed ? "bg-zinc-900/60" : "bg-background"
-              } ${inMonth ? "" : "text-zinc-600"} ${hasShortBooking ? "max-md:border max-md:border-red-600" : ""}`}
+              } ${inMonth ? "" : "text-zinc-600"} ${hasShortBooking && !closed ? "max-md:border max-md:border-red-600" : ""}`}
             >
               <Link
                 href={`/staff/bookings?view=day&date=${date}`}

@@ -506,6 +506,13 @@ begin
     raise exception 'Accepted quote has no duration';
   end if;
 
+  -- The job must finish by closing, 7:00 PM (SHOP_CLOSE in lib/schedule.ts). Its own code
+  -- (23514), so the book action can tell it apart from a bad link (P0001).
+  if p_start_minutes + v_duration > 1140 then
+    raise exception 'Appointment would run past closing time'
+      using errcode = 'check_violation';
+  end if;
+
   v_starts_at := (p_date + make_interval(mins => p_start_minutes))
                   at time zone 'America/Los_Angeles';
 
