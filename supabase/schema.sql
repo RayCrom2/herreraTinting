@@ -449,15 +449,17 @@ create table bookings (
   starts_at        timestamptz not null,
   ends_at          timestamptz not null,
   status            text not null default 'scheduled'
-                    check (status in ('scheduled', 'cancelled', 'completed', 'no_show')),
+                    check (status in ('scheduled', 'in_progress', 'cancelled', 'completed', 'no_show')),
 
   check(ends_at > starts_at),
-  exclude using gist (tstzrange(starts_at, ends_at) with &&) where (status = 'scheduled')
+  -- A job in the shop (in_progress) still holds its time, same as a scheduled one.
+  -- Keep this list in sync with ACTIVE_BOOKING_STATUSES in lib/booking.ts.
+  exclude using gist (tstzrange(starts_at, ends_at) with &&) where (status in ('scheduled', 'in_progress'))
 );
 
 alter table bookings enable row level security;
 
--- Staff see bookings and can cancel or mark booking as completed, cancelled, or as a 'no show'. No delete: keep the history.
+-- Staff see bookings and can mark them in progress, completed, cancelled, or as a 'no show'. No delete: keep the history.
 -- No insert: every booking comes from a customer's booking link via book_appointment.
 grant select, update on public.bookings to authenticated;
 create policy "Staff manage bookings" on public.bookings for all to authenticated using (true) with check (true);
@@ -522,7 +524,7 @@ begin
   if exists (
     select 1
     from public.bookings b
-    where b.status = 'scheduled'
+    where b.status in ('scheduled', 'in_progress')
       and tstzrange(b.starts_at - interval '15 minutes', b.ends_at + interval '15 minutes')
           && tstzrange(v_starts_at, v_starts_at + make_interval(mins => v_duration))
   ) then

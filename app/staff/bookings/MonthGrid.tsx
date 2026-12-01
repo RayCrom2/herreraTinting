@@ -9,6 +9,7 @@ import {
   jobStyle,
   shortName,
   shortTime,
+  STATUS_STYLES,
   type PlacedBooking,
   type StaffBooking,
 } from "./calendar";
@@ -144,13 +145,15 @@ export default function MonthGrid({
                   );
                   const isShortBooking =
                     endMinutes - startMinutes <= shortBookingTime;
+                  const status = STATUS_STYLES[booking.status];
 
                   return (
                     <li key={booking.id}>
                       <Link
                         href={bookingHref(viewUrl, booking.id)}
                         scroll={false}
-                        className={`flex items-center gap-1.5 rounded px-1 py-0.5 text-xs hover:bg-zinc-800 ${isShortBooking ? "border border-red-600" : ""}`}
+                        title={status.label}
+                        className={`flex items-center gap-1.5 rounded px-1 py-0.5 text-xs hover:bg-zinc-800 ${isShortBooking ? "border border-red-600" : ""} ${status.className}`}
                       >
                         <span
                           className={`size-2 shrink-0 rounded-full ${job.bgColor}`}
@@ -179,7 +182,7 @@ export default function MonthGrid({
                           jobStyle(
                             booking.booking_links.quote_links.quotes?.film_type,
                           ).bgColor
-                        }`}
+                        } ${STATUS_STYLES[booking.status].className}`}
                       />
                     );
                   })}
@@ -219,10 +222,11 @@ export default function MonthGrid({
                     const withRemoval =
                       quote?.film_type &&
                       quote.quote_items.some((item) => item.removal);
+                    const status = STATUS_STYLES[booking.status];
                     return (
                       <li
                         key={booking.id}
-                        className="flex items-center gap-2 text-sm"
+                        className={`flex items-center gap-2 text-sm ${status.className}`}
                       >
                         <span
                           className={`size-2 shrink-0 rounded-full ${job.bgColor}`}
@@ -233,6 +237,7 @@ export default function MonthGrid({
                         <span className="truncate">
                           {shortName(booking)} · {job.label}
                           {withRemoval && " + removal"}
+                          {booking.status !== "scheduled" && ` · ${status.label}`}
                         </span>
                       </li>
                     );

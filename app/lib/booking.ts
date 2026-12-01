@@ -4,6 +4,20 @@ export type Booking = {
     end: number;
 };
 
+// Matches the bookings.status check in supabase/schema.sql.
+export type BookingStatus =
+  | "scheduled"
+  | "in_progress"
+  | "cancelled"
+  | "completed"
+  | "no_show";
+
+// Statuses that hold a time slot: they block other bookings and the reschedule overlap check.
+// Keep in sync with the exclude constraint and book_appointment in supabase/schema.sql.
+export const ACTIVE_BOOKING_STATUSES: BookingStatus[] = ["scheduled", "in_progress"];
+
+// Statuses shown on the staff calendar: everything but cancelled, so past jobs stay visible.
+export const CALENDAR_STATUSES: BookingStatus[] = ["scheduled", "in_progress", "no_show", "completed"];
 export type BookingsByDate = Record<string, { start: number; end: number }[]>;
 
 const timeBetweenAppointments = 15; //in minutes
