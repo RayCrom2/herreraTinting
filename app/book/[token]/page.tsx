@@ -5,7 +5,12 @@ import { Suspense } from "react";
 import { isLinkExpired, TOKEN, hashToken } from "../../lib/quoteLinks";
 import DatePicker from "./DatePicker";
 import { supabase as admin } from "@/app/lib/supabase/admin";
-import { filmLabels, formatMinutes, formatProperNoun } from "@/app/lib/quote";
+import {
+  filmLabels,
+  formatMinutes,
+  formatProperNoun,
+  formatPhone,
+} from "@/app/lib/quote";
 import { shopDayFormat, shopTimeFormat, toShopTime } from "@/app/lib/schedule";
 import { BookingsByDate } from "@/app/lib/booking";
 import SaveLink from "./SaveLink";
@@ -83,23 +88,29 @@ async function BookAppointment({
     // booking_link_id is unique, so a used link has at most one booking.
     const { data: booking, error: bookingError } = await admin
       .from("bookings")
-      .select("starts_at, ends_at, status")
+      .select(
+        "starts_at, ends_at, status, booking_links ( quote_links (quote_requests (first_name, last_name, phone, vehicle_year, vehicle_make, vehicle_model)))",
+      )
       .eq("booking_link_id", link.id)
       .maybeSingle<{
         starts_at: string;
         ends_at: string;
         status: "scheduled" | "cancelled" | "completed" | "no_show";
+        booking_links: {
+          quote_links: {
+            quote_requests: {
+              first_name: string;
+              last_name: string | null;
+              phone: string | null;
+              vehicle_year: number | null;
+              vehicle_make: string | null;
+              vehicle_model: string | null;
+            };
+          };
+        };
       }>();
     if (bookingError)
       throw new Error(`Failed to load booking: ${bookingError.message}`);
-
-    if (booking?.status === "cancelled") {
-      return (
-        <StatusMessage title="This appointment was cancelled">
-          Text us if you&apos;d like to book a new time.
-        </StatusMessage>
-      );
-    }
 
     // No booking row shouldn't happen (the RPC marks the link used and inserts in one
     // transaction), but fall back to the plain message rather than failing the page.
@@ -109,6 +120,53 @@ async function BookAppointment({
           This link has already been used to schedule your appointment. Text us
           if you need to change it.
         </StatusMessage>
+      );
+    }
+
+    const customer = booking.booking_links.quote_links.quote_requests;
+    const customerName = [customer.first_name, customer.last_name]
+      .filter(Boolean)
+      .join(" ");
+    const vehicle = [
+      customer.vehicle_year,
+      customer.vehicle_make,
+      customer.vehicle_model,
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    if (booking?.status === "cancelled") {
+      return (
+        <>
+          <StatusMessage title="This appointment was cancelled">
+            Text us if you&apos;d like to book a new time.
+          </StatusMessage>
+          <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm">
+            <dt className="text-zinc-400">Customer:</dt>
+            <dd className="font-medium">{customerName}</dd>
+            <dt className="text-zinc-400">Phone:</dt>
+            <a
+              href={`tel:+1${customer.phone}`}
+              className="text-red-400 hover:underline"
+            >
+              {formatPhone(customer.phone)}
+            </a>
+            <dt className="text-zinc-400">Vehicle:</dt>
+            <dd className="font-medium">{vehicle}</dd>
+            <dt className="text-zinc-400">Date</dt>
+            <dd className="font-medium">
+              {shopDayFormat.format(new Date(booking.starts_at))}
+            </dd>
+            <dt className="text-zinc-400">Drop off</dt>
+            <dd className="font-medium">
+              {shopTimeFormat.format(new Date(booking.starts_at))}
+            </dd>
+            <dt className="text-zinc-400">Ready around</dt>
+            <dd className="font-medium">
+              {shopTimeFormat.format(new Date(booking.ends_at))}
+            </dd>
+          </dl>
+        </>
       );
     }
 
