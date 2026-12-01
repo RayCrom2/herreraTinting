@@ -22,6 +22,7 @@ import CustomerLink, { type Customer } from "./CustomerLink";
 import RecreateQuoteLink from "./RecreateQuoteLink";
 import RecreateBookingLink from "./RecreateBookingLink";
 import VehicleTypePreset from "./VehicleTypePreset";
+import ConfirmButton from "@/app/components/ConfirmButton";
 import DisplayTintCondition from "../../components/DisplayTintCondition";
 
 const inputClass =
@@ -215,7 +216,7 @@ export default function PricingForm({
     (!showRemoval || savedRemoval !== null);
 
   function handleSend() {
-    if (!window.confirm("Send this quote? Prices lock once it's sent.")) return;
+    // Only runs after "Yes" in ConfirmButton, so there's no confirm check here.
     const formData = new FormData();
     formData.set("requestId", requestId);
     startTransition(() => sendAction(formData));
@@ -492,16 +493,16 @@ export default function PricingForm({
               >
                 {isPending ? "Saving..." : "Save prices"}
               </button>
-              <button
-                type="button"
-                onClick={handleSend}
-                disabled={
-                  !fullyPriced || hasUnsavedChanges || isPending || isSending
-                }
-                className="w-full rounded-full border border-zinc-500 px-6 py-3 md:w-auto font-bold text-zinc-100 transition-colors hover:border-zinc-300 disabled:opacity-40"
-              >
-                {isSending ? "Sending..." : "Send quote"}
-              </button>
+              <ConfirmButton
+                label="Send quote"
+                pendingLabel="Sending..."
+                confirmText="Send this quote? Prices lock once it's sent."
+                confirmLabel="Yes, send"
+                isPending={isSending}
+                disabled={!fullyPriced || hasUnsavedChanges || isPending}
+                onConfirm={handleSend}
+                className="w-full rounded-full border border-green-500/70 bg-green-500/10 px-6 py-3 font-bold text-green-400 transition-colors hover:border-green-400 hover:bg-green-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 disabled:cursor-not-allowed disabled:opacity-40 md:w-auto"
+              />
             </div>
             {hasUnsavedChanges ? (
               <p className="text-sm text-zinc-400">

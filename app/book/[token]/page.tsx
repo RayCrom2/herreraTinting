@@ -9,6 +9,7 @@ import { filmLabels, formatMinutes, formatProperNoun } from "@/app/lib/quote";
 import { shopDayFormat, shopTimeFormat, toShopTime } from "@/app/lib/schedule";
 import { BookingsByDate } from "@/app/lib/booking";
 import SaveLink from "./SaveLink";
+import CancelBooking from "./CancelBooking";
 
 export const metadata: Metadata = {
   title: "Book Your Herrera Tinting Appointment",
@@ -133,9 +134,12 @@ async function BookAppointment({
           </dd>
         </dl>
         {booking.status === "scheduled" && (
-          <p className="mt-4 text-zinc-400">
-            Text us if you need to change it.
-          </p>
+          <>
+            <p className="mt-4 text-zinc-400">
+              Text us if you need to change it.
+            </p>
+            <CancelBooking token={token} />
+          </>
         )}
       </>
     );

@@ -20,6 +20,7 @@ import {
   initialRescheduleState,
 } from "@/app/lib/booking";
 import { jobStyle, type ScheduleByDate } from "./calendar";
+import ConfirmButton from "@/app/components/ConfirmButton";
 
 const heading = "text-xs font-semibold uppercase tracking-wide text-zinc-500";
 
@@ -250,7 +251,9 @@ export default function RescheduleBooking({
       )}
 
       {/* What the action reads: shop date + minutes after midnight, like book_appointment. */}
-      {selected && <input type="hidden" name="date" value={toDateString(selected)} />}
+      {selected && (
+        <input type="hidden" name="date" value={toDateString(selected)} />
+      )}
       {startMinutes !== null && (
         <input type="hidden" name="minutes" value={startMinutes} />
       )}
@@ -274,7 +277,17 @@ export default function RescheduleBooking({
         >
           Cancel
         </button>
-        <button
+        <ConfirmButton
+          label="Save new time"
+          pendingLabel="Saving..."
+          confirmText="Reschedule this booking?"
+          confirmLabel="Yes, reschedule"
+          disabled={!selected || !timeInRange || hasOverlap || unchanged}
+          isPending={isPending}
+          backClassName="w-full rounded-full border border-green-500/70 bg-green-500/10 px-5 py-3 font-semibold text-green-400 transition-colors hover:border-green-400 hover:bg-green-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-10 flex-1 rounded-full border border-red-500 font-bold text-red-500 hover:bg-red-950/40 disabled:opacity-40"
+        />
+        {/* <button
           type="submit"
           disabled={
             isPending || !selected || !timeInRange || hasOverlap || unchanged
@@ -282,7 +295,7 @@ export default function RescheduleBooking({
           className="h-10 flex-1 rounded-full border border-red-500 font-bold text-red-500 hover:bg-red-950/40 disabled:opacity-40"
         >
           {isPending ? "Saving..." : "Save new time"}
-        </button>
+        </button> */}
       </div>
     </form>
   );
