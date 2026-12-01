@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, use, useCallback, useEffect, useRef, type Ref } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  type Ref,
+} from "react";
 import { CONTACT } from "../site";
 import { buttonClass } from "./ui";
 
@@ -38,42 +45,51 @@ export function SheetProvider({
       {children}
 
       <Sheet ref={quoteRef} id="quote" title="Get a free quote">
-        <p className="text-[15px] text-muted">
-          Tell us about your vehicle and we&apos;ll reply fast with pricing for ceramic, carbon, or
-          both.
+        <p className="text-[15px] text-muted pb-2">
+          Tell us about your vehicle and we&apos;ll reply fast with pricing for
+          ceramic, carbon, or both.
         </p>
-        <div className="mt-4 mb-[22px] divide-y divide-line overflow-hidden rounded-2xl bg-card">
-          <ContactRow href={CONTACT.phoneHref} label="Call or text" value={CONTACT.phoneDisplay}>
+        {/* <div className="mt-4 mb-[22px] divide-y divide-line overflow-hidden rounded-2xl bg-card">
+          <ContactRow
+            href={CONTACT.phoneHref}
+            label="Call or text"
+            value={CONTACT.phoneDisplay}
+          >
             <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />
           </ContactRow>
-          <ContactRow href={`mailto:${CONTACT.email}`} label="Email" value={CONTACT.email}>
+          <ContactRow
+            href={`mailto:${CONTACT.email}`}
+            label="Email"
+            value={CONTACT.email}
+          >
             <rect x="2" y="4" width="20" height="16" rx="2" />
             <path d="M22 7l-10 6L2 7" />
           </ContactRow>
-        </div>
+        </div> */}
         {quoteForm}
       </Sheet>
 
       <Sheet ref={privacyRef} id="privacy" title="Privacy Policy">
         <div className="space-y-2.5 text-[15px] text-muted">
           <p>
-            Herrera Tinting is committed to protecting your privacy. This policy explains how we
-            collect, use, and protect your personal information.
+            Herrera Tinting is committed to protecting your privacy. This policy
+            explains how we collect, use, and protect your personal information.
           </p>
           <h4 className="pt-2 font-semibold text-fg">Information</h4>
           <p>
-            We may collect and store your email address and phone number only to contact you and
-            share updates or promotions related to Herrera Tinting. We do not sell or share your
-            information with third parties for marketing or any other purpose.
+            We may collect and store your email address and phone number only to
+            contact you and share updates or promotions related to Herrera
+            Tinting. We do not sell or share your information with third parties
+            for marketing or any other purpose.
           </p>
           <p>
-            You can opt out at any time. To stop receiving updates or promotions, text &quot;opt
-            out&quot; to our number.
+            You can opt out at any time. To stop receiving updates or
+            promotions, text &quot;opt out&quot; to our number.
           </p>
           <h4 className="pt-2 font-semibold text-fg">Contact Us</h4>
           <p>
-            Questions about this policy or how we handle your information? Reach us at{" "}
-            {CONTACT.phoneDisplay} or {CONTACT.email}.
+            Questions about this policy or how we handle your information? Reach
+            us at {CONTACT.phoneDisplay} or {CONTACT.email}.
           </p>
         </div>
         {/* method="dialog": submitting closes the dialog it's in, no JavaScript needed. */}
@@ -148,12 +164,24 @@ function ContactRow({
   children: React.ReactNode; // the icon's SVG shapes
 }) {
   return (
-    <a href={href} className="flex min-w-0 items-center gap-3 px-4 py-3.5 text-[15px]">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 shrink-0 text-brand-hi" aria-hidden>
+    <a
+      href={href}
+      className="flex min-w-0 items-center gap-3 px-4 py-3.5 text-[15px]"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className="w-5 shrink-0 text-brand-hi"
+        aria-hidden
+      >
         {children}
       </svg>
       <span className="min-w-0 [overflow-wrap:anywhere]">
-        <small className="block text-[12px] leading-[1.2] text-muted">{label}</small>
+        <small className="block text-[12px] leading-[1.2] text-muted">
+          {label}
+        </small>
         {value}
       </span>
     </a>

@@ -2,6 +2,11 @@ import Link from "next/link";
 
 export type CalendarViewName = "Day" | "Week" | "Month";
 const VIEWS: CalendarViewName[] = ["Day", "Week", "Month"];
+const LABEL: Record<string, string> = {
+  day: "Today",
+  week: "This Week",
+  month: "This Month",
+};
 
 // The bookings URL for a view anchored on a "YYYY-MM-DD" date.
 // Month only needs "YYYY-MM"; day and week keep the full date.
@@ -37,6 +42,7 @@ export default function CalendarHeader({
   todayHref: string;
 }) {
   const unit = view.toLowerCase();
+  const middleLabel = LABEL[unit];
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2 md:grid md:grid-cols-[1fr_auto_1fr]">
       <div className="flex items-center rounded border border-zinc-700 text-sm md:justify-self-start">
@@ -51,7 +57,7 @@ export default function CalendarHeader({
           href={todayHref}
           className="border-x border-zinc-700 px-3 py-1 hover:bg-zinc-800"
         >
-          Today
+          {middleLabel}
         </Link>
         <Link
           href={nextHref}
