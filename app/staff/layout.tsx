@@ -42,7 +42,10 @@ export default function StaffLayout({
             <StaffEmail />
           </Suspense>
           <form action={logout}>
-            <button type="submit" className="text-red-400 hover:underline">
+            <button
+              type="submit"
+              className="text-red-400 hover:underline cursor-pointer "
+            >
               Log out
             </button>
           </form>

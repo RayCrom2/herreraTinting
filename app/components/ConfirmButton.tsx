@@ -53,7 +53,7 @@ export default function ConfirmButton({
           event.preventDefault(); // with JavaScript, ask first instead of submitting
           setConfirming(true);
         }}
-        className={className}
+        className={`${className} cursor-pointer`}
       >
         {isPending ? pendingLabel : label}
       </button>
@@ -87,14 +87,24 @@ export default function ConfirmButton({
           onClick={close}
           disabled={isPending}
           aria-label="Close"
-          className="absolute right-3 top-3 rounded-full p-1.5 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-zinc-300 disabled:opacity-40"
+          className="absolute right-3 top-3 rounded-full p-1.5 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-zinc-300 disabled:opacity-40 cursor-pointer"
         >
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4" aria-hidden="true">
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            className="h-4 w-4"
+            aria-hidden="true"
+          >
             <path d="M5 5l10 10M15 5L5 15" />
           </svg>
         </button>
         {/* pr-6 keeps long text from running under the X. */}
-        <p className="pr-6 text-base leading-relaxed text-zinc-200">{confirmText}</p>
+        <p className="pr-6 text-base leading-relaxed text-zinc-200">
+          {confirmText}
+        </p>
         {/* Two equal columns, so both buttons are the same width at any screen size. */}
         <div className="grid grid-cols-2 gap-3">
           <button
@@ -102,7 +112,7 @@ export default function ConfirmButton({
             disabled={isPending}
             onClick={close}
             autoFocus // the safe choice gets focus, so a stray Enter doesn't confirm
-            className={backClassName}
+            className={`${backClassName} cursor-pointer`}
           >
             {backLabel}
           </button>
@@ -110,7 +120,7 @@ export default function ConfirmButton({
             type={submitsForm ? "submit" : "button"}
             disabled={disabled || isPending}
             onClick={onConfirm}
-            className={confirmClassName}
+            className={`${confirmClassName} cursor-pointer`}
           >
             {isPending ? pendingLabel : confirmLabel}
           </button>

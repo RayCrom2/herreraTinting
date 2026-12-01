@@ -126,7 +126,7 @@ export default function RescheduleBooking({
       <button
         type="button"
         onClick={() => setShowForm(true)}
-        className="mt-5 h-10 w-full rounded-full border border-red-500 font-bold text-red-500 hover:bg-red-950/40"
+        className="mt-5 h-10 w-full rounded-full border border-red-500 cursor-pointer font-bold text-red-500 hover:bg-red-950/40"
       >
         Reschedule
       </button>
@@ -273,7 +273,7 @@ export default function RescheduleBooking({
         <button
           type="button"
           onClick={() => setShowForm(false)}
-          className="h-10 flex-1 rounded-full border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+          className="h-10 flex-1 rounded-full cursor-pointer border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
         >
           Cancel
         </button>
