@@ -1,3 +1,4 @@
+import type { BookingStatus } from "@/app/lib/booking";
 import { toShopTime } from "@/app/lib/schedule";
 
 // One row of the staff bookings query in page.tsx. Keep it in step with that select:
@@ -8,6 +9,7 @@ export type StaffBooking = {
   id: string;
   starts_at: string; // timestamptz as ISO text
   ends_at: string;
+  status: BookingStatus; // one of CALENDAR_STATUSES; cancelled bookings aren't loaded
   booking_links: {
     quote_links: {
       // accepted_quote_id is nullable in the schema; a booked link was always accepted
@@ -35,6 +37,7 @@ export type BookingDetail = {
   id: string;
   starts_at: string;
   ends_at: string;
+  status: BookingStatus;
   booking_links: {
     quote_links: {
       quotes: {
@@ -69,6 +72,7 @@ export type ScheduledJob = {
   id: string;
   start: number;
   end: number;
+  status: BookingStatus;
   name: string;
   filmType: string | null; // null = removal-only, same as quotes.film_type
 };
@@ -118,6 +122,17 @@ export const JOB_STYLES: Record<string, { label: string; bgColor: string }> = {
 // Falls back to the removal style for null and for any film_type missing from JOB_STYLES.
 export const jobStyle = (filmType: string | null | undefined) =>
   JOB_STYLES[filmType ?? "removal"] ?? JOB_STYLES.removal;
+
+// How a booking's status changes its block, on top of the film colour from jobStyle.
+// className goes on the block itself; label is for the hover tooltip (title), so the status
+// isn't shown by colour alone. Record<BookingStatus, ...> makes TypeScript flag a missing status.
+export const STATUS_STYLES: Record<BookingStatus, { label: string; className: string }> = {
+  scheduled: { label: "Scheduled", className: "" }, // the normal look
+  in_progress: { label: "In progress", className: "ring-2 ring-emerald-400" }, // in the shop now
+  completed: { label: "Completed", className: "opacity-50" }, // done, faded
+  no_show: { label: "No-show", className: "opacity-50 line-through" }, // never came
+  cancelled: { label: "Cancelled", className: "opacity-30 line-through" }, // not loaded today; here for completeness
+};
 
 // 540 -> "9a", 870 -> "2:30p". Compact so a line fits in a cell.
 export function shortTime(minutes: number): string {

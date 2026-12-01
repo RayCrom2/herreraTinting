@@ -12,7 +12,11 @@ import {
   formatPhone,
 } from "@/app/lib/quote";
 import { shopDayFormat, shopTimeFormat, toShopTime } from "@/app/lib/schedule";
-import { BookingsByDate } from "@/app/lib/booking";
+import {
+  ACTIVE_BOOKING_STATUSES,
+  type BookingsByDate,
+  type BookingStatus,
+} from "@/app/lib/booking";
 import SaveLink from "./SaveLink";
 import CancelBooking from "./CancelBooking";
 
@@ -95,7 +99,7 @@ async function BookAppointment({
       .maybeSingle<{
         starts_at: string;
         ends_at: string;
-        status: "scheduled" | "cancelled" | "completed" | "no_show";
+        status: BookingStatus;
         booking_links: {
           quote_links: {
             quote_requests: {
@@ -175,7 +179,9 @@ async function BookAppointment({
         <h1 className="mt-3 text-2xl font-bold">
           {booking.status === "scheduled"
             ? "You're booked"
-            : "Thanks for coming in"}
+            : booking.status === "in_progress"
+              ? "We're working on your car"
+              : "Thanks for coming in"}
         </h1>
         <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm">
           <dt className="text-zinc-400">Date</dt>
@@ -215,7 +221,7 @@ async function BookAppointment({
   const { data: bookingsInUTC, error: bookingsInUTCError } = await admin
     .from("bookings")
     .select(`starts_at, ends_at`)
-    .eq("status", "scheduled")
+    .in("status", ACTIVE_BOOKING_STATUSES) // a job in the shop still blocks its slot
     .gt("ends_at", new Date().toISOString())
     .overrideTypes<
       { starts_at: string; ends_at: string }[],

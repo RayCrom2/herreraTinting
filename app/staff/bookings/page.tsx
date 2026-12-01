@@ -1,10 +1,6 @@
 import { Suspense } from "react";
 import { requireStaff } from "../../lib/dal";
-import {
-  shopToday,
-  addDaysToDateString,
-  toShopTime,
-} from "../../lib/schedule";
+import { shopToday, addDaysToDateString, toShopTime } from "../../lib/schedule";
 import { isValidDateString, isValidYearAndMonth } from "@/app/lib/validation";
 import {
   groupByShopDay,
@@ -17,6 +13,11 @@ import { viewHref } from "./CalendarHeader";
 import MonthGrid from "./MonthGrid";
 import TimeGrid from "./TimeGrid";
 import { UUID } from "@/app/lib/quoteLinks";
+import {
+  ACTIVE_BOOKING_STATUSES,
+  CALENDAR_STATUSES,
+  type BookingStatus,
+} from "@/app/lib/booking";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 type CalendarView = (
@@ -96,7 +97,7 @@ async function loadBookingDetails(
   const { data, error } = await supabase
     .from("bookings")
     .select(
-      `id, starts_at, ends_at, booking_links (
+      `id, starts_at, ends_at, status, booking_links (
       quote_links ( quotes (
         film_type, removal_price_cents, duration_minutes, staff_note,
         quote_items ( section, install, removal, install_price_cents ),
@@ -118,10 +119,11 @@ async function loadUpcomingSchedule(
   const { data, error } = await supabase
     .from("bookings")
     .select(
-      `id, starts_at, ends_at, booking_links ( quote_links ( quotes (
+      `id, starts_at, ends_at, status, booking_links ( quote_links ( quotes (
         film_type, quote_requests ( first_name, last_name ))))`,
     )
-    .eq("status", "scheduled")
+    // Only jobs that hold time: a completed or no-show job doesn't block a reschedule.
+    .in("status", ACTIVE_BOOKING_STATUSES)
     .gt("ends_at", new Date().toISOString())
     .order("starts_at");
 
@@ -132,6 +134,7 @@ async function loadUpcomingSchedule(
     id: string;
     starts_at: string;
     ends_at: string;
+    status: BookingStatus;
     booking_links: {
       quote_links: {
         quotes: {
@@ -152,6 +155,7 @@ async function loadUpcomingSchedule(
       id: row.id,
       start,
       end: toShopTime(row.ends_at).minutes,
+      status: row.status,
       name:
         [request?.first_name, request?.last_name].filter(Boolean).join(" ") ||
         "Booking",
@@ -219,10 +223,10 @@ async function BookingsCalendar({
   const { data: bookings, error } = await supabase
     .from("bookings")
     .select(
-      `id, starts_at, ends_at, booking_links  (
+      `id, starts_at, ends_at, status, booking_links  (
       quote_links ( quotes(film_type, removal_price_cents, duration_minutes, quote_items(section, install, removal), quote_requests(id, first_name, last_name, phone, old_tint_condition, comment))))`,
     )
-    .eq(`status`, "scheduled")
+    .in("status", CALENDAR_STATUSES) // everything but cancelled; status picks each block's look
     .gte("starts_at", rangeStart)
     .lt("starts_at", rangeEnd)
     .order("starts_at");

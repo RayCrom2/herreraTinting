@@ -14,6 +14,7 @@ import {
   jobStyle,
   shortName,
   shortTime,
+  STATUS_STYLES,
   type PlacedBooking,
   type StaffBooking,
 } from "./calendar";
@@ -119,8 +120,12 @@ function DisplayBooking({
   const time = `${shortTime(startMinutes)}–${shortTime(endMinutes)}`;
   const isShortBooking = endMinutes - startMinutes < shortBookingTime;
 
-  // Shared by every version: colour, position from the time math, and clipping.
-  const block = `absolute inset-x-1 min-h-11 overflow-hidden rounded text-left text-zinc-950 ${jobStyle(quote?.film_type).bgColor}`;
+  const status = STATUS_STYLES[booking.status];
+  // " · In progress" after the job label; nothing for scheduled, the normal case.
+  const statusText = booking.status === "scheduled" ? "" : ` · ${status.label}`;
+
+  // Shared by every version: colour, status look, position from the time math, and clipping.
+  const block = `absolute inset-x-1 min-h-11 overflow-hidden rounded text-left text-zinc-950 ${jobStyle(quote?.film_type).bgColor} ${status.className}`;
   const position = {
     top: `${(startMinutes - calendarRange.open) * pxPerMinute}px`,
     height: `${(endMinutes - startMinutes) * pxPerMinute}px`,
@@ -135,6 +140,7 @@ function DisplayBooking({
         scroll={false}
         className={`${block} border border-zinc-950/30 ${isShortBooking ? "outline-3 outline-offset-2 outline-red-600" : ""} p-3 text-sm hover:brightness-110 md:px-4 md:text-base`}
         style={position}
+        title={status.label}
       >
         <div className="flex items-baseline gap-3">
           <p className="truncate text-lg font-bold md:text-2xl">
@@ -142,7 +148,10 @@ function DisplayBooking({
           </p>
           <p className="ml-auto shrink-0 font-semibold">{time}</p>
         </div>
-        <p className="truncate font-semibold">{label}</p>
+        <p className="truncate font-semibold">
+          {label}
+          {statusText}
+        </p>
       </Link>
     );
   }
@@ -155,10 +164,14 @@ function DisplayBooking({
         scroll={false}
         className={`${block} ${isShortBooking ? "outline-2 outline-offset-2 outline-red-600" : ""} hidden space-y-0.5 p-1.5 text-xs hover:brightness-110 md:block`}
         style={position}
+        title={status.label}
       >
         <p className="font-semibold opacity-75">{time}</p>
         <p className="truncate font-semibold">{fullName || "Booking"}</p>
-        <p className="truncate">{label}</p>
+        <p className="truncate">
+          {label}
+          {statusText}
+        </p>
       </Link>
 
       {/* Mobile: colour + first name only; the whole block opens the booking's details. */}
@@ -167,6 +180,7 @@ function DisplayBooking({
         scroll={false}
         className={`${block} ${isShortBooking ? "outline-2 outline-offset-2 outline-red-600" : ""} px-0.5 pt-0.5 text-[10px] leading-tight font-medium md:hidden`}
         style={position}
+        title={status.label}
       >
         <span className="block break-words font-semibold">{time}</span>
         <span className="block break-words">{shortName(booking)}</span>

@@ -9,10 +9,17 @@ import {
   sortBySection,
   quoteTotalCents,
 } from "@/app/lib/quote";
-import { shopDayFormat, shopTimeFormat } from "@/app/lib/schedule";
+import {
+  shopDayFormat,
+  shopTimeFormat,
+  shopToday,
+  toShopTime,
+} from "@/app/lib/schedule";
 import type { BookingDetail, ScheduleByDate } from "./calendar";
 import DisplayTintCondition from "../components/DisplayTintCondition";
 import RescheduleBooking from "./RescheduleBooking";
+import ChangeStatus from "./ChangeStatus";
+import { ACTIVE_BOOKING_STATUSES } from "@/app/lib/booking";
 
 const heading = "text-xs font-semibold uppercase tracking-wide text-zinc-500";
 
@@ -41,6 +48,14 @@ export default function BookingDetails({
   const label = quote?.film_type
     ? `${filmLabels[quote.film_type] ?? quote.film_type}${removal ? " + removal" : ""}`
     : "Tint removal";
+  const currentStatus = booking.status;
+  // Same rules as changeBookingStatus, so buttons that would be refused aren't shown:
+  // in-progress only on the booking's own day (shop time); no-show once drop-off has passed.
+  const isToday = toShopTime(booking.starts_at).date === shopToday();
+  const hasStarted = new Date(booking.starts_at) <= new Date();
+  const canStart = currentStatus === "scheduled" && isToday;
+  const canNoShow = currentStatus === "scheduled" && hasStarted;
+  const canComplete = currentStatus === "in_progress"; // any day, to catch up
 
   const start = new Date(booking.starts_at);
   const end = new Date(booking.ends_at);
@@ -163,7 +178,7 @@ export default function BookingDetails({
               </p>
 
               {quote.duration_minutes !== null && (
-                <p className="flex justify-between gap-4 text-sm text-zinc-400">
+                <p className="flex justify-between gap-4 text-sm text-zinc-400 my-1">
                   <span>Time</span>
                   <span>{formatMinutes(quote.duration_minutes)}</span>
                 </p>
@@ -186,6 +201,36 @@ export default function BookingDetails({
                 </p>
               </div>
             )}
+            {(canNoShow || canStart) && (
+              // One equal column per button shown, so a lone button still fills the row.
+              <div className="grid grid-flow-col auto-cols-fr gap-2">
+                {canNoShow && (
+                  <ChangeStatus
+                    bookingId={booking.id}
+                    newStatus="no_show"
+                    label="Mark as No-Show"
+                    className="w-full rounded-full border border-orange-500 text-orange-500"
+                  />
+                )}
+                {canStart && (
+                  <ChangeStatus
+                    bookingId={booking.id}
+                    newStatus="in_progress"
+                    label="Mark as In-Progress"
+                    className="w-full rounded-full border border-yellow-300 text-yellow-300"
+                  />
+                )}
+              </div>
+            )}
+            {canComplete && (
+              <ChangeStatus
+                bookingId={booking.id}
+                newStatus="completed"
+                label="Mark as Complete"
+                className="w-full rounded-full border border-green-300 text-green-300"
+              />
+            )}
+
             <RescheduleBooking
               bookingId={booking.id}
               startsAt={booking.starts_at}
