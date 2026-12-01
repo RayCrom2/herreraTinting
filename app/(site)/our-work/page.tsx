@@ -1,0 +1,95 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import BeforeAfter from "../components/BeforeAfter";
+import Lightbox from "../components/Lightbox";
+import { Container, FRAME_GLOW, PageHead, SectionHead, TEXT_LINK } from "../components/ui";
+import { BEFORE_AFTER } from "../results";
+import { CONTACT } from "../site";
+
+// Was our-work.html.
+export const metadata: Metadata = {
+  title: "Our Work | Herrera Tinting",
+  description: "Before and after photos of window tint installs at Herrera Tinting in Rohnert Park, CA.",
+};
+
+const GALLERY = [
+  { src: "/images/hero.webp", alt: "Dodge Charger in the Herrera Tinting garage" },
+  { src: "/images/about.webp", alt: "BMW 3 Series after tint" },
+  { src: "/images/gallery-ford-mustang.webp", alt: "Ford Mustang in the shop" },
+  { src: "/images/gallery-range-rover-velar.webp", alt: "Range Rover Velar after tint" },
+];
+
+// Icon shapes for the info list (24×24, stroked).
+const INFO: { icon: React.ReactNode; strong: string; rest: string }[] = [
+  { icon: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />, strong: "DM year, make, model", rest: " for quotes" },
+  { icon: <><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>, strong: "Appointments only", rest: ", Mon–Sat" },
+  { icon: <><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></>, strong: CONTACT.city, rest: "" },
+];
+
+export default function OurWorkPage() {
+  return (
+    <>
+      <PageHead eyebrow="Our Work" title="See the difference.">
+        Drag the slider on any photo to compare the factory glass with the finished tint.
+      </PageHead>
+
+      {/* All six pairs: one column on phones, two from lg. */}
+      <section id="all-work" className="pb-[72px]">
+        <Container className="grid gap-7 lg:grid-cols-2 lg:gap-5">
+          {BEFORE_AFTER.map((pair) => (
+            <BeforeAfter key={pair.vehicle} pair={pair} sizes="(min-width: 1024px) 470px, 100vw" />
+          ))}
+        </Container>
+      </section>
+
+      <section id="gallery" className="bg-page-2 py-[72px]">
+        <Container>
+          <SectionHead eyebrow="In The Shop" title="Fresh off the bay.">
+            See more work and daily updates on Instagram{" "}
+            <a href={CONTACT.instagramUrl} target="_blank" rel="noopener" className="text-brand-hi">
+              {CONTACT.instagramHandle}
+            </a>
+            .
+          </SectionHead>
+        </Container>
+
+        {/* The rail: a sideways-scrolling row that snaps photo by photo. Tap one to enlarge. */}
+        <div className="reveal flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pt-2 pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {GALLERY.map((photo) => (
+            <Lightbox
+              key={photo.src}
+              src={photo.src}
+              alt={photo.alt}
+              // No overflow-hidden here (it would clip FRAME_GLOW's shadow): the photo
+              // rounds its own corners instead.
+              className={`relative aspect-[4/5] max-w-[360px] flex-[0_0_78%] cursor-zoom-in snap-start rounded-[28px] bg-card ${FRAME_GLOW} focus-visible:after:opacity-100`}
+            >
+              <Image src={photo.src} alt={photo.alt} fill sizes="360px" className="rounded-[28px] object-cover" />
+            </Lightbox>
+          ))}
+        </div>
+
+        <Container>
+          <ul className="reveal mt-7 divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-card">
+            {INFO.map((row) => (
+              <li key={row.strong} className="flex items-center gap-3.5 px-5 py-4 text-[15px] text-muted">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-[22px] shrink-0 text-brand-hi" aria-hidden>
+                  {row.icon}
+                </svg>
+                <span>
+                  <b className="font-semibold text-fg">{row.strong}</b>
+                  {row.rest}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="reveal mt-8 text-center">
+            <a href={CONTACT.instagramUrl} target="_blank" rel="noopener" className={TEXT_LINK}>
+              View more on Instagram
+            </a>
+          </div>
+        </Container>
+      </section>
+    </>
+  );
+}

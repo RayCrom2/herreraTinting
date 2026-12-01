@@ -14,6 +14,10 @@ export default function RespondButton({
   label,
   confirmText,
   className,
+  confirmLabel,
+  backLabel,
+  confirmClassName,
+  backClassName,
 }: {
   token: string;
   response: "accept" | "decline";
@@ -21,6 +25,11 @@ export default function RespondButton({
   label: string;
   confirmText: string;
   className: string;
+  // Optional pop-up overrides, passed straight to ConfirmButton (its defaults otherwise).
+  confirmLabel?: string;
+  backLabel?: string;
+  confirmClassName?: string;
+  backClassName?: string;
 }) {
   const [state, formAction, isPending] = useActionState(
     respondToQuote,
@@ -38,6 +47,10 @@ export default function RespondButton({
         confirmText={confirmText}
         isPending={isPending}
         className={className}
+        confirmLabel={confirmLabel}
+        backLabel={backLabel}
+        confirmClassName={confirmClassName}
+        backClassName={backClassName}
       />
       {state.message && (
         <p role="alert" className="mt-2 text-sm text-red-400">

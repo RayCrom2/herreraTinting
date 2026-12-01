@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { initialState, vehicleTypes, oldTintConditions } from "../lib/quote";
 import { submitQuote } from "../actions/submitQuote";
@@ -77,12 +78,12 @@ const windowOptions: {
 
 function CarDiagram({ tinted }: { tinted: Segment[] | null }) {
   const fill = (segment: Segment) =>
-    tinted?.includes(segment) ? "fill-red-500" : "fill-zinc-700";
+    tinted?.includes(segment) ? "fill-brand" : "fill-[#3f3f46]";
 
   return (
     <svg
       viewBox="0 0 100 32"
-      className="h-9 w-full max-w-28"
+      className="mb-1.5 h-9 w-full max-w-28"
       aria-hidden="true"
     >
       <rect
@@ -91,7 +92,7 @@ function CarDiagram({ tinted }: { tinted: Segment[] | null }) {
         width="98"
         height="30"
         rx="12"
-        className="fill-none stroke-zinc-500"
+        className="fill-none stroke-[#8e8e93]"
         strokeWidth="1"
       />
       {tinted === null ? (
@@ -99,7 +100,7 @@ function CarDiagram({ tinted }: { tinted: Segment[] | null }) {
           x="50"
           y="20"
           textAnchor="middle"
-          className="fill-zinc-300 text-[11px]"
+          className="fill-muted text-[11px]"
         >
           ?
         </text>
@@ -162,7 +163,7 @@ function CarDiagram({ tinted }: { tinted: Segment[] | null }) {
             className={fill("sunroof")}
           />
           {tinted.includes("strip") && (
-            <rect x="76" y="7" width="2" height="18" className="fill-red-500" />
+            <rect x="76" y="7" width="2" height="18" className="fill-brand" />
           )}
         </>
       )}
@@ -179,7 +180,7 @@ function WindowPicker({
   selected?: string | string[];
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
       {windowOptions.map((option) => (
         <label key={option.value} className={optionCardClass}>
           <input
@@ -192,10 +193,8 @@ function WindowPicker({
             className="sr-only"
           />
           <CarDiagram tinted={option.tinted} />
-          <span className="mt-3 text-sm font-semibold">{option.label}</span>
-          <span className="mt-1 text-xs text-zinc-400">
-            {option.description}
-          </span>
+          <span className={optionTitleClass}>{option.label}</span>
+          <span className={optionTextClass}>{option.description}</span>
         </label>
       ))}
     </div>
@@ -219,12 +218,12 @@ function ConditionPicker({ selected }: { selected?: string | string[] }) {
       <summary
         className={`${inputClass} relative cursor-pointer list-none truncate pr-10 [&::-webkit-details-marker]:hidden`}
       >
-        {summary || <span className="text-zinc-500">Select all that apply</span>}
+        {summary || <span className="text-muted/70">Select all that apply</span>}
         <svg
           aria-hidden="true"
           viewBox="0 0 20 20"
           fill="currentColor"
-          className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400 transition-transform group-open/cond:rotate-180"
+          className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted transition-transform group-open/cond:rotate-180"
         >
           <path
             fillRule="evenodd"
@@ -233,11 +232,11 @@ function ConditionPicker({ selected }: { selected?: string | string[] }) {
           />
         </svg>
       </summary>
-      <div className="absolute z-10 mt-2 w-full rounded-xl border border-zinc-800 bg-black p-2 shadow-lg">
+      <div className="absolute z-10 mt-2 w-full rounded-xl border-[1.5px] border-line bg-card p-2 shadow-[0_12px_30px_rgb(0_0_0/0.5)]">
         {oldTintConditions.map((c) => (
           <label
             key={c.value}
-            className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-zinc-100 hover:bg-zinc-900"
+            className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-fg hover:bg-page-2"
           >
             <input
               type="checkbox"
@@ -253,9 +252,9 @@ function ConditionPicker({ selected }: { selected?: string | string[] }) {
                     : prev.filter((v) => v !== c.value),
                 )
               }
-              className="size-5 shrink-0 accent-red-500 sm:size-4"
+              className={checkboxClass}
             />
-            <span className="text-sm">{c.label}</span>
+            <span className="text-[15px]">{c.label}</span>
           </label>
         ))}
       </div>
@@ -265,14 +264,26 @@ function ConditionPicker({ selected }: { selected?: string | string[] }) {
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
-  return <p className="mt-1.5 text-sm text-red-400">{message}</p>;
+  return <p className="mt-1.5 text-[13px] text-[#fca5a5]">{message}</p>;
 }
 
-const labelClass = "mb-2 block text-sm font-semibold text-zinc-200";
+// Styling follows the marketing site's form (styles.css "form"), using the site palette
+// from globals.css: bg-card fields, 1.5px border-line, red (brand) on focus and selection.
+// 17px input text also stops iPhones from zooming in when a field is tapped.
+const labelClass = "mb-[7px] block text-[14px] font-semibold text-fg";
+const requiredMark = "text-brand-hi";
+const hintClass = "text-[13px] font-normal text-muted";
 const inputClass =
-  "w-full rounded-xl border border-zinc-800 bg-black px-4 py-3.5 text-zinc-100 placeholder:text-zinc-500 focus:border-red-500 focus:outline-none";
+  "w-full appearance-none rounded-xl border-[1.5px] border-line bg-card px-3.5 py-3.5 text-[17px] text-fg transition-colors placeholder:text-muted/70 focus:border-brand focus:bg-black focus:outline-none";
+// A selectable card (film, window area). Selected: red border + ring on black.
+// `relative` matters: the hidden (sr-only) input inside is position:absolute, so without it
+// the input is placed against the whole sheet, and clicking the card focuses an input far
+// from the card, making the sheet jump-scroll to it. Keep it on any card that wraps sr-only.
 const optionCardClass =
-  "flex h-full cursor-pointer flex-col rounded-xl border border-zinc-800 bg-zinc-950 p-3 transition-colors hover:border-zinc-600 has-[:checked]:border-red-500 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-red-500";
+  "relative flex h-full cursor-pointer flex-col gap-0.5 rounded-[14px] border-[1.5px] border-line bg-card p-3 transition-colors hover:border-white/25 has-[:checked]:border-brand has-[:checked]:bg-black has-[:checked]:shadow-[0_0_0_1px_var(--color-brand)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand";
+const optionTitleClass = "text-[14px] leading-[1.25] font-semibold";
+const optionTextClass = "text-[12px] leading-[1.3] text-muted";
+const checkboxClass = "size-5 shrink-0 accent-brand";
 
 export default function QuoteForm() {
   const [state, formAction, isPending] = useActionState(
@@ -283,23 +294,22 @@ export default function QuoteForm() {
 
   if (state.success) {
     return (
-      <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-6 text-center text-zinc-100">
-        <p className="text-lg font-semibold">
+      // The site's green success message (styles.css .form-msg).
+      <div className="rounded-xl border border-[rgb(34_197_94/0.35)] bg-[rgb(34_197_94/0.12)] p-6 text-center text-[#86efac]">
+        <p className="text-[19px] font-semibold">
           Thanks! Your quote request was sent.
         </p>
-        <p className="mt-1 text-sm text-zinc-400">
-          We&apos;ll text you shortly.
-        </p>
+        <p className="mt-1 text-[15px]">We&apos;ll text you shortly.</p>
       </div>
     );
   }
 
   return (
-    <form action={formAction} noValidate className="space-y-6 text-zinc-100">
-      <div className="grid grid-cols-2 gap-3 sm:gap-6">
+    <form action={formAction} noValidate className="space-y-[18px] text-fg">
+      <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor="firstName" className={labelClass}>
-            First Name <span className="text-red-500">*</span>
+            First Name <span className={requiredMark}>*</span>
           </label>
           <input
             id="firstName"
@@ -313,7 +323,7 @@ export default function QuoteForm() {
         </div>
         <div>
           <label htmlFor="lastName" className={labelClass}>
-            Last Name <span className="text-red-500">*</span>
+            Last Name <span className={requiredMark}>*</span>
           </label>
           <input
             id="lastName"
@@ -329,7 +339,7 @@ export default function QuoteForm() {
 
       <div>
         <label htmlFor="phone" className={labelClass}>
-          Phone Number <span className="text-red-500">*</span>
+          Phone Number <span className={requiredMark}>*</span>
         </label>
         <input
           id="phone"
@@ -343,10 +353,10 @@ export default function QuoteForm() {
       </div>
 
       {/* Mobile: Type & Year side by side, then Make & Model. */}
-      <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-6">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-[18px] sm:grid-cols-4">
         <div>
           <label htmlFor="vehicleType" className={labelClass}>
-            Vehicle Type <span className="text-red-500">*</span>
+            Vehicle Type <span className={requiredMark}>*</span>
           </label>
           <div className="relative">
             {/* key remounts the select so a failed submit keeps the choice; React only reads a select's defaultValue on mount. */}
@@ -355,7 +365,7 @@ export default function QuoteForm() {
               id="vehicleType"
               name="vehicleType"
               defaultValue={values.vehicleType ?? ""}
-              className={`${inputClass} appearance-none pr-10 invalid:text-zinc-500`}
+              className={`${inputClass} pr-10 invalid:text-muted/70`}
               required
             >
               <option value="" disabled>
@@ -365,12 +375,12 @@ export default function QuoteForm() {
                 <option
                   key={option.label}
                   value={option.value}
-                  className="text-zinc-100"
+                  className="bg-card text-fg"
                 >
                   {option.label}
                 </option>
               ))}
-              <option value="other" className="text-zinc-100">
+              <option value="other" className="bg-card text-fg">
                 Not sure
               </option>
             </select>
@@ -378,7 +388,7 @@ export default function QuoteForm() {
               aria-hidden="true"
               viewBox="0 0 20 20"
               fill="currentColor"
-              className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
+              className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
             >
               <path
                 fillRule="evenodd"
@@ -391,7 +401,7 @@ export default function QuoteForm() {
         </div>
         <div>
           <label htmlFor="vehicleYear" className={labelClass}>
-            Vehicle Year <span className="text-red-500">*</span>
+            Vehicle Year <span className={requiredMark}>*</span>
           </label>
           <input
             id="vehicleYear"
@@ -406,7 +416,7 @@ export default function QuoteForm() {
         </div>
         <div>
           <label htmlFor="vehicleMake" className={labelClass}>
-            Make <span className="text-red-500">*</span>
+            Make <span className={requiredMark}>*</span>
           </label>
           <input
             id="vehicleMake"
@@ -420,7 +430,7 @@ export default function QuoteForm() {
         </div>
         <div>
           <label htmlFor="vehicleModel" className={labelClass}>
-            Model <span className="text-red-500">*</span>
+            Model <span className={requiredMark}>*</span>
           </label>
           <input
             id="vehicleModel"
@@ -437,14 +447,17 @@ export default function QuoteForm() {
       <fieldset>
         <legend className={`${labelClass} flex items-center gap-3`}>
           <span>What Type of Film</span>
-          <a
-            href="#compare-films"
-            className="text-xs font-semibold text-red-500 hover:underline"
+          {/* The film comparison is on the home page. The form lives in a modal sheet,
+              so close the sheet on the way or it would still cover the page. */}
+          <Link
+            href="/#films"
+            onClick={(e) => e.currentTarget.closest("dialog")?.close()}
+            className="text-[13px] font-normal text-brand-hi hover:underline"
           >
             Compare films
-          </a>
+          </Link>
         </legend>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-2.5 sm:grid-cols-3">
           {filmOptions.map((option) => (
             <label key={option.value} className={optionCardClass}>
               <input
@@ -454,21 +467,19 @@ export default function QuoteForm() {
                 defaultChecked={values.film === option.value}
                 className="sr-only"
               />
-              <span className="text-sm font-semibold">{option.label}</span>
-              <span className="mt-1 text-xs text-zinc-400">
-                {option.description}
-              </span>
+              <span className={optionTitleClass}>{option.label}</span>
+              <span className={optionTextClass}>{option.description}</span>
             </label>
           ))}
         </div>
 
         {/* Not a film, so it sits apart: same radio group, quieter card. */}
-        <div className="my-3 flex items-center gap-3 text-xs text-zinc-500">
-          <span className="h-px flex-1 bg-zinc-800" />
+        <div className="my-3 flex items-center gap-3 text-[13px] text-muted">
+          <span className="h-px flex-1 bg-line" />
           or
-          <span className="h-px flex-1 bg-zinc-800" />
+          <span className="h-px flex-1 bg-line" />
         </div>
-        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-zinc-500 px-4 py-3 transition-colors hover:border-zinc-600 has-[:checked]:border-solid has-[:checked]:border-red-500 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-red-500">
+        <label className="relative flex cursor-pointer items-center justify-between gap-3 rounded-[14px] border-[1.5px] border-dashed border-white/25 px-4 py-3 transition-colors hover:border-white/40 has-[:checked]:border-solid has-[:checked]:border-brand has-[:checked]:bg-black has-[:checked]:shadow-[0_0_0_1px_var(--color-brand)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand">
           <input
             type="radio"
             name="film"
@@ -476,10 +487,8 @@ export default function QuoteForm() {
             defaultChecked={values.film === "removal-only"}
             className="sr-only"
           />
-          <span className="text-sm font-semibold">Removal Only</span>
-          <span className="text-xs text-zinc-400">
-            Just take the old tint off
-          </span>
+          <span className={optionTitleClass}>Removal Only</span>
+          <span className={optionTextClass}>Just take the old tint off</span>
         </label>
         <FieldError message={errors.film} />
       </fieldset>
@@ -487,7 +496,7 @@ export default function QuoteForm() {
       <fieldset>
         <legend className={labelClass}>
           Which Windows Need Tint?{" "}
-          <span className="mt-0.5 block text-xs font-normal text-zinc-400 sm:mt-0 sm:inline">
+          <span className={`${hintClass} mt-0.5 block sm:mt-0 sm:inline`}>
             Pick all that apply. Red = tinted.
           </span>
         </legend>
@@ -496,12 +505,12 @@ export default function QuoteForm() {
       </fieldset>
 
       {/* group/removal: blocks after the fieldset react to removal windows being checked. */}
-      <div className="group/removal space-y-6">
+      <div className="group/removal space-y-[18px]">
         {/* group: the "Not sure" box hides itself once any removal window is checked. */}
         <fieldset className="group">
           <legend className={labelClass}>
             Which Windows Need Old Tint Removed?{" "}
-            <span className="mt-0.5 block text-xs font-normal text-zinc-400 sm:mt-0 sm:inline">
+            <span className={`${hintClass} mt-0.5 block sm:mt-0 sm:inline`}>
               Pick all that apply, or leave blank if none.
             </span>
           </legend>
@@ -509,12 +518,12 @@ export default function QuoteForm() {
             name="removalWindows"
             selected={values.removalWindows}
           />
-          <label className="mt-3 flex items-center gap-3 py-1 text-sm text-zinc-300 group-has-[input[name=removalWindows]:checked]:hidden">
+          <label className="mt-3 flex items-center gap-3 py-1 text-[15px] text-body group-has-[input[name=removalWindows]:checked]:hidden">
             <input
               type="checkbox"
               name="removalNotSure"
               defaultChecked={values.removalNotSure === "on"}
-              className="size-5 shrink-0 accent-red-500 sm:size-4"
+              className={checkboxClass}
             />
             <span>Not sure if I have old tint</span>
           </label>
@@ -523,7 +532,7 @@ export default function QuoteForm() {
 
         <fieldset className="hidden group-has-[input[name=removalWindows]:checked]/removal:block">
           <legend className={labelClass}>
-            Old Tint Condition <span className="text-red-500">*</span>
+            Old Tint Condition <span className={requiredMark}>*</span>
           </legend>
           <ConditionPicker selected={values.oldTintCondition} />
         </fieldset>
@@ -546,12 +555,12 @@ export default function QuoteForm() {
       </div>
 
       <div>
-        <label className="flex items-start gap-3 text-sm text-zinc-300">
+        <label className="flex items-start gap-2.5 text-[13px] leading-[1.4] text-muted">
           <input
             type="checkbox"
             name="terms"
             defaultChecked={values.terms === "on"}
-            className="mt-0.5 size-5 shrink-0 accent-red-500 sm:mt-1 sm:size-4"
+            className={`${checkboxClass} mt-px`}
           />
           <span>
             I agree to the terms &amp; conditions provided by the company. By
@@ -565,9 +574,9 @@ export default function QuoteForm() {
       <button
         type="submit"
         disabled={isPending}
-        className="w-full rounded-full bg-red-600 px-6 py-4 text-lg font-bold text-white transition-colors hover:bg-red-500 disabled:opacity-60"
+        className="min-h-[50px] w-full cursor-pointer rounded-full bg-brand px-6 text-[17px] text-white transition-colors hover:bg-brand-dk disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {isPending ? "Sending..." : "Request My Free Quote →"}
+        {isPending ? "Sending..." : "Request My Free Quote"}
       </button>
       <FieldError message={errors.form} />
     </form>
