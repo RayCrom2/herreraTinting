@@ -287,15 +287,6 @@ export default function RescheduleBooking({
           backClassName="w-full rounded-full border border-green-500/70 bg-green-500/10 px-5 py-3 font-semibold text-green-400 transition-colors hover:border-green-400 hover:bg-green-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 disabled:cursor-not-allowed disabled:opacity-40"
           className="h-10 flex-1 rounded-full border border-red-500 font-bold text-red-500 hover:bg-red-950/40 disabled:opacity-40"
         />
-        {/* <button
-          type="submit"
-          disabled={
-            isPending || !selected || !timeInRange || hasOverlap || unchanged
-          }
-          className="h-10 flex-1 rounded-full border border-red-500 font-bold text-red-500 hover:bg-red-950/40 disabled:opacity-40"
-        >
-          {isPending ? "Saving..." : "Save new time"}
-        </button> */}
       </div>
     </form>
   );
