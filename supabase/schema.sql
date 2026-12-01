@@ -603,3 +603,15 @@ $$;
 -- Only logged-in staff can send. (Every authenticated user is staff; see claude/memory.md.)
 revoke execute on function public.resend_booking_link(uuid, text) from public, anon;
 grant execute on function public.resend_booking_link(uuid, text) to authenticated;
+
+-- 17. Days the shop is closed (owner time off). One row per shop-local day.
+create table closed_days (
+  date        date primary key,          -- shop day, America/Los_Angeles
+  entered_at  timestamptz not null default now()
+);
+
+alter table closed_days enable row level security;
+grant select, update, insert, delete on public.closed_days to authenticated;
+create policy "Staff manage closed_days" on public.closed_days for all to authenticated using (true) with check (true);
+
+grant select on public.closed_days to service_role;
