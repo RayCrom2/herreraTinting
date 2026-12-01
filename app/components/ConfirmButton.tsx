@@ -17,6 +17,7 @@ export default function ConfirmButton({
   disabled = false,
   onConfirm,
   className,
+  confirmClassName = className,
   backClassName = "w-full rounded-full border border-red-500/60 bg-red-500/10 px-5 py-3 font-semibold text-red-400 transition-colors hover:border-red-400 hover:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 disabled:cursor-not-allowed disabled:opacity-40",
 }: {
   label: string;
@@ -28,6 +29,7 @@ export default function ConfirmButton({
   disabled?: boolean; // extra reasons to block it, on top of isPending
   onConfirm?: () => void;
   className: string;
+  confirmClassName?: string; // styles the pop-up's "Yes" button; defaults to className
   backClassName?: string; // styles the "Go back" button; defaults to the red pill
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -108,7 +110,7 @@ export default function ConfirmButton({
             type={submitsForm ? "submit" : "button"}
             disabled={disabled || isPending}
             onClick={onConfirm}
-            className={className}
+            className={confirmClassName}
           >
             {isPending ? pendingLabel : confirmLabel}
           </button>

@@ -163,6 +163,11 @@ async function CustomerQuote({
                     label="Choose this option"
                     confirmText={`Choose ${name} for ${formatMoney(quoteTotalCents(quote))}?`}
                     className="w-full rounded-full bg-red-600 px-6 py-3 font-bold text-white transition-colors hover:bg-red-500 disabled:opacity-60"
+                    // In the pop-up: accepting is the green go-ahead, backing out is red.
+                    confirmLabel="Accept quote"
+                    backLabel="Back to quote"
+                    confirmClassName="w-full rounded-full border border-green-500/70 bg-green-500/10 px-5 py-3 font-semibold text-green-400 transition-colors hover:border-green-400 hover:bg-green-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 disabled:cursor-not-allowed disabled:opacity-40"
+                    backClassName="w-full rounded-full border border-red-500/60 bg-red-500/10 px-5 py-3 font-semibold text-red-400 transition-colors hover:border-red-400 hover:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 disabled:cursor-not-allowed disabled:opacity-40"
                   />
                 </div>
               )}
@@ -177,8 +182,13 @@ async function CustomerQuote({
             token={token}
             response="decline"
             label="No thanks, decline this quote"
-            confirmText="Decline this quote? You can always text us later."
+            confirmText="Decline this quote?"
             className="text-sm text-zinc-400 underline hover:text-zinc-200 disabled:opacity-60"
+            // In the pop-up: declining is red, going back to the quote is the safe green.
+            confirmLabel="Yes, decline"
+            backLabel="Back to quote"
+            confirmClassName="w-full rounded-full border border-red-500/60 bg-red-500/10 px-5 py-3 font-semibold text-red-400 transition-colors hover:border-red-400 hover:bg-red-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400 disabled:cursor-not-allowed disabled:opacity-40"
+            backClassName="w-full rounded-full border border-green-500/70 bg-green-500/10 px-5 py-3 font-semibold text-green-400 transition-colors hover:border-green-400 hover:bg-green-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 disabled:cursor-not-allowed disabled:opacity-40"
           />
         </div>
       )}
