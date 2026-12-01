@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { respondToQuote } from "../../actions/respondToQuote";
 import { initialRespondState } from "../../lib/quote";
+import ConfirmButton from "@/app/components/ConfirmButton";
 
 // A plain `action` form, so it still submits if the page's JavaScript hasn't loaded yet.
 // With JavaScript, the customer confirms first.
@@ -27,18 +28,17 @@ export default function RespondButton({
   );
 
   return (
-    <form
-      action={formAction}
-      onSubmit={(event) => {
-        if (!window.confirm(confirmText)) event.preventDefault();
-      }}
-    >
+    <form action={formAction}>
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="response" value={response} />
       {quoteId && <input type="hidden" name="quoteId" value={quoteId} />}
-      <button type="submit" disabled={isPending} className={className}>
-        {isPending ? "Saving..." : label}
-      </button>
+      {/* No onConfirm, so its "Yes" button submits this form. */}
+      <ConfirmButton
+        label={label}
+        confirmText={confirmText}
+        isPending={isPending}
+        className={className}
+      />
       {state.message && (
         <p role="alert" className="mt-2 text-sm text-red-400">
           {state.message}

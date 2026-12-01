@@ -82,7 +82,7 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
         </button>
 
         {/* Filter dropdown: shows the current filter, click to pick another */}
-        <div className="relative w-1/16 ">
+        <div className="relative md:w-1/16">
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}

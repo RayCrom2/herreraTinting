@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requireStaff } from "../lib/dal";
-import RenderQuote from "./components/RenderQuotes";
+import RenderQuote from "./RenderQuotes";
 
 // Static shell renders instantly; anything reading the session or database streams in behind <Suspense>.
 export default function OpenQuotesPage() {
