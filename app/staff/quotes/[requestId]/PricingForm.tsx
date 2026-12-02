@@ -1,6 +1,11 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { savePricing } from "../../../actions/savePricing";
 import { sendQuote } from "../../../actions/sendQuote";
 import {
@@ -24,7 +29,9 @@ import RecreateBookingLink from "./RecreateBookingLink";
 import VehicleTypePreset from "./VehicleTypePreset";
 import ConfirmButton from "@/app/components/ConfirmButton";
 import DisplayTintCondition from "../../components/DisplayTintCondition";
+import TimePicker from "./InputWheel";
 
+const TOUCH_QUERY = "(pointer: coarse)";
 const inputClass =
   "w-full rounded-lg border bg-black px-3 py-2 text-right text-zinc-100 tabular-nums focus:border-red-500 focus:outline-none disabled:opacity-60";
 const headerClass =
@@ -61,6 +68,12 @@ function TotalCell({
       <span className={`font-bold tabular-nums ${color}`}>{value}</span>
     </div>
   );
+}
+
+function subscribeTouch(onChange: () => void) {
+  const mq = window.matchMedia(TOUCH_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
 }
 
 export default function PricingForm({
@@ -100,6 +113,7 @@ export default function PricingForm({
 
   const [preset, setPreset] = useState(vehicleType);
   const [noteInput, setNoteInput] = useState(staffNote);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   //one list of the window sections for the quote without duplicates
   const sections = sortSections([
@@ -133,6 +147,14 @@ export default function PricingForm({
   );
   const typedRemoval = showRemoval ? dollarsToCents(removalInput) : null;
   const typedMinutes = parseMinutes(minutesInput);
+  const total =
+    typedMinutes !== null && !Number.isNaN(typedMinutes) ? typedMinutes : 0;
+
+  const isTouch = useSyncExternalStore(
+    subscribeTouch,
+    () => window.matchMedia(TOUCH_QUERY).matches, // in the browser
+    () => false, // during the server render
+  );
 
   // The price list stores front and rear sides as one row.
   const listSection = (section: string) =>
@@ -270,7 +292,12 @@ export default function PricingForm({
     onChange: (value: string) => void,
     {
       placeholder = "0.00",
-      inputMode = "decimal" as "decimal" | "numeric",
+      inputMode = "decimal",
+      onOpen,
+    }: {
+      placeholder?: string;
+      inputMode?: "decimal" | "numeric";
+      onOpen?: () => void;
     } = {},
   ) {
     const error = state.errors[name];
@@ -285,6 +312,8 @@ export default function PricingForm({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onFocus={(e) => e.target.select()}
+          readOnly={!!onOpen} // stops the iPhone keyboard from appearing
+          onClick={onOpen}
           className={`${inputClass} ${error ? "border-red-500" : isModified ? "border-amber-400 border-opacity-55" : "border-zinc-800"}`}
         />
         {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
@@ -435,10 +464,36 @@ export default function PricingForm({
                 minutesInput,
                 typedMinutes !== savedMinutes,
                 setMinutesInput,
-                { placeholder: "0", inputMode: "numeric" },
+                {
+                  placeholder: "0",
+                  inputMode: "numeric",
+                  onOpen: isTouch ? () => setPickerOpen(true) : undefined,
+                },
               )}
             </div>
           </div>
+          {pickerOpen && (
+            <div
+              className="fixed inset-0 z-50 flex items-end bg-black/60"
+              onClick={() => setPickerOpen(false)}
+            >
+              <div
+                className="w-auto mx-auto my-auto rounded-t-2xl bg-zinc-900 p-4"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <TimePicker
+                  hour={Math.floor(total / 60)}
+                  minute={total % 60}
+                  onHourChange={(h) =>
+                    setMinutesInput(String(h * 60 + (total % 60)))
+                  }
+                  onMinuteChange={(m) =>
+                    setMinutesInput(String(Math.floor(total / 60) * 60 + m))
+                  }
+                />
+              </div>
+            </div>
+          )}
 
           {/* Totals line up under their columns. Each film's total already includes removal;
             a removal-only request shows the removal price as its total. */}
