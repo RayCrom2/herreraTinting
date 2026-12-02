@@ -3,7 +3,7 @@ import { refresh } from "next/cache";
 import { requireStaff } from "../lib/dal";
 import { isValidDateString } from "../lib/validation";
 import type { CloseDayState } from "../lib/booking";
-import { shopDayFormat, shopTimeToIso } from "../lib/schedule";
+import { shopDayFormat, shopTimeToIso, appointmentSlotsByDay} from "../lib/schedule";
 
 // Closes one or more shop days for time off, all or nothing. close_day (schema.sql §18)
 // refuses if any day has active bookings or is already closed.
@@ -24,6 +24,12 @@ export async function closeDay(
   for (const entry of entries) {
     if (typeof entry !== "string" || !isValidDateString(entry)) {
       return { status: "error", message: "Pick valid dates." };
+    }
+    // Weekdays the shop never opens (e.g. Sunday): nothing to take off. Parsed as UTC
+    // midnight and read back with getUTCDay, so the server's time zone can't shift the day.
+    const weekday = new Date(`${entry}T00:00:00Z`).getUTCDay(); // 0 = Sun … 6 = Sat
+    if (appointmentSlotsByDay[weekday].length === 0) {
+      return { status: "error", message: "The shop is never open on that day of the week." };
     }
     dates.push(entry);
   }

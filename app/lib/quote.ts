@@ -1,6 +1,3 @@
-import { Timestamp } from "next/dist/server/lib/cache-handlers/types";
-import { UUID } from "./quoteLinks";
-
 export type FormState = {
   success: boolean;
   errors: Record<string, string>;
