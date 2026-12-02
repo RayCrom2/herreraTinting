@@ -162,12 +162,6 @@ export type Price = {
   install_price_cents: number;
 };
 
-// export type InstallTime = {
-//   vehicle_type: string;
-//   section: string;
-//   install_duration_minutes: number;
-// };
-
 
 export const vehicleTypes = [
   {
@@ -183,8 +177,12 @@ export const vehicleTypes = [
     label: "SUV",
   },
   {
-    value: "truck",
-    label: "Truck",
+    value: "truck2",
+    label: "Truck (2-door)"
+  },
+  {
+    value: "truck4",
+    label: "Truck (4-door)",
   },
 ];
 

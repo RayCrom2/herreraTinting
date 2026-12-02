@@ -45,4 +45,5 @@ To add the staff check:
 - **Public quote form writes only through `submit_quote_request`.** Execute on that function is revoked from `public`, `anon` and `authenticated`, and granted only to `service_role`. Redo that revoke after any change to its parameters. A changed parameter list creates a new version of the function, which gets the default execute-for-everyone grant.
 - **No delete on `quote_requests` for staff.** Deleting a request cascades to all its quotes and items. If deletion is needed, add it deliberately, ideally as a soft delete such as an `archived_at` column.
 - **Staff server actions are public endpoints.** Each one must call `requireStaff()` as its first line. Hiding the button doesn't protect the action.
+- **No default install times.** There's no `install_times` table. Staff enter the job's total time on each quote (`quotes.duration_minutes`), and `book_appointment` uses that to size the booking. Only install prices have defaults (`prices`).
 - **`supabase/schema.sql` starts by dropping every table.** Never re-run the whole file against real data. Apply new sections on their own.

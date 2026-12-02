@@ -80,14 +80,6 @@ async function QuoteRequestDetail({
     throw new Error(`Failed to load prices: ${pricesError.message}`);
   if (!prices) notFound();
 
-  // const { data: installTimes, error: installTimesError } = await supabase
-  //   .from("install_times")
-  //   .select(`vehicle_type, section, install_duration_minutes`);
-  // if (installTimesError)
-  //   throw new Error(
-  //     `Failed to load install times: ${installTimesError.message}`,
-  //   );
-  // if (!installTimes) notFound();
 
   const quotes: PricingQuote[] = sortByFilm(request.quotes).map((quote) => ({
     id: quote.id,
@@ -123,6 +115,7 @@ async function QuoteRequestDetail({
   const latestBookingLink = latestQuoteLink?.booking_links[0];
   const customerScheduled = latestBookingLink?.status === "used";
   const vehicleType = request.vehicle_type ?? null;
+  console.log(vehicleType ?? "none");
   // One note for the whole request; it's saved onto every quote, so any quote's copy will do.
   const staffNote = request.quotes[0]?.staff_note ?? "";
 
