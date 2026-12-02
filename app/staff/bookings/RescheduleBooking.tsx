@@ -19,7 +19,7 @@ import {
   conflictsWithBooking,
   initialRescheduleState,
 } from "@/app/lib/booking";
-import { jobStyle, type ScheduleByDate } from "./calendar";
+import { jobStyle, dayKind, type ScheduleByDate } from "./calendar";
 import ConfirmButton from "@/app/components/ConfirmButton";
 
 const heading = "text-xs font-semibold uppercase tracking-wide text-zinc-500";
@@ -56,6 +56,7 @@ export default function RescheduleBooking({
   endsAt,
   customer,
   schedule,
+  closedDays,
 }: {
   bookingId: string;
   startsAt: string; // timestamptz as ISO text
@@ -66,6 +67,7 @@ export default function RescheduleBooking({
     phone: string | null;
   };
   schedule: ScheduleByDate; // upcoming scheduled jobs by shop date, this one included
+  closedDays: string[];
 }) {
   const current = toShopTime(startsAt); // { date: "YYYY-MM-DD", minutes } in shop time
   const durationMinutes = (Date.parse(endsAt) - Date.parse(startsAt)) / 60000;
@@ -115,6 +117,8 @@ export default function RescheduleBooking({
       return { ...job, overlaps, tooClose };
     });
   const hasOverlap = dayJobs.some((job) => job.overlaps);
+  const today = shopToday();
+  const closed = new Set(closedDays);
 
   const unchanged =
     selected !== undefined &&
@@ -157,14 +161,16 @@ export default function RescheduleBooking({
       </div>
 
       <div className="flex justify-center rounded-xl border border-zinc-800 bg-zinc-900/60 p-2">
-        {/* Admin choice: any day from today on, including days the shop has no customer slots. */}
+        {/* Same days customers can book: from today on, no closed weekdays, no time off. */}{" "}
         <DayPicker
           mode="single"
           selected={selected}
           onSelect={setSelected}
           defaultMonth={selected}
           startMonth={new Date()}
-          disabled={(date) => toDateString(date) < shopToday()}
+          disabled={(date) =>
+            dayKind(toDateString(date), closed, today) !== "open"
+          }
           style={calendarTheme}
         />
       </div>

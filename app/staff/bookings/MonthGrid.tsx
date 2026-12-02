@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   addDaysToDateString,
   shopToday,
-  appointmentSlotsByDay,
   minutesTo12HourTime,
 } from "@/app/lib/schedule";
 import {
@@ -10,6 +9,8 @@ import {
   shortName,
   shortTime,
   STATUS_STYLES,
+  DAY_SHADES,
+  dayKind,
   type PlacedBooking,
   type StaffBooking,
 } from "./calendar";
@@ -42,8 +43,7 @@ const MONTHS = [
 const inCurrentMonth = (date: string, month: string): boolean =>
   date.slice(0, 7) === month;
 const dayNumber = (date: string): number => Number(date.slice(-2));
-const isClosed = (date: string): boolean =>
-  appointmentSlotsByDay[new Date(`${date}T00:00:00Z`).getUTCDay()].length === 0;
+
 const getMonthName = (month: string) => {
   const idx = Number(month.split("-")[1]);
   return MONTHS[idx - 1];
@@ -63,10 +63,12 @@ export default function MonthGrid({
   month,
   range,
   byDay,
+  closedDays,
 }: {
   month: string; // "YYYY-MM", the month being shown
   range: { start: string; end: string }; // from visibleDateRange: a Sunday through a Saturday, inclusive
   byDay: Map<string, PlacedBooking<StaffBooking>[]>;
+  closedDays: Set<string>;
 }) {
   // Every date the grid shows, in order. Always 28, 35 or 42 of them, starting on a Sunday.
   const days: string[] = [];
@@ -113,7 +115,8 @@ export default function MonthGrid({
           const dayNo = dayNumber(date);
           const inMonth = inCurrentMonth(date, month);
           const dayIsToday = date === today;
-          const closed = isClosed(date) || date < today;
+          const kind = dayKind(date, closedDays, today);
+          const closed = kind !== "open"; // no new bookings: past, closed weekday, or time off
           const dayBookings = byDay.get(date) ?? [];
           const hasShortBooking = dayBookings.find(
             (b) => b.endMinutes - b.startMinutes < shortBookingTime,
@@ -122,7 +125,7 @@ export default function MonthGrid({
             <div
               key={date}
               className={`min-h-16 p-1 md:min-h-28 md:p-2 ${
-                closed ? "bg-zinc-900/60" : "bg-background"
+                closed ? DAY_SHADES[kind] : "bg-background"
               } ${inMonth ? "" : "text-zinc-600"} ${hasShortBooking && !closed ? "max-md:border max-md:border-red-600" : ""}`}
             >
               <Link
@@ -173,7 +176,7 @@ export default function MonthGrid({
               {/* Mobile: a dot per booking; tapping the day number opens the day view. */}
               {dayBookings.length > 0 && (
                 <div className="mt-1 flex justify-center gap-1 md:hidden">
-                  {dayBookings.map(({ booking, startMinutes, endMinutes }) => {
+                  {dayBookings.map(({ booking }) => {
                     return (
                       <span
                         key={booking.id}
@@ -237,7 +240,8 @@ export default function MonthGrid({
                         <span className="truncate">
                           {shortName(booking)} · {job.label}
                           {withRemoval && " + removal"}
-                          {booking.status !== "scheduled" && ` · ${status.label}`}
+                          {booking.status !== "scheduled" &&
+                            ` · ${status.label}`}
                         </span>
                       </li>
                     );

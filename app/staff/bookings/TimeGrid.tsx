@@ -15,6 +15,8 @@ import {
   shortName,
   shortTime,
   STATUS_STYLES,
+  DAY_SHADES,
+  dayKind,
   type PlacedBooking,
   type StaffBooking,
 } from "./calendar";
@@ -210,10 +212,12 @@ export default function TimeGrid({
   days,
   byDay,
   date,
+  closedDays,
 }: {
   days: string[];
   byDay: Map<string, PlacedBooking<StaffBooking>[]>;
   date: string;
+  closedDays: Set<string>;
 }) {
   // One column has room for the wide card; seven don't.
   const detailed = days.length === 1;
@@ -268,7 +272,7 @@ export default function TimeGrid({
           />
         ))}
 
-        {/* Gutter: each label is centred vertically on its line. */}
+        {/* Gutter: each label is centered vertically on its line. */}
         <div className="relative" style={{ height: `${gridHeight}px` }}>
           {hourMarks.map((m) => (
             <span
@@ -285,7 +289,9 @@ export default function TimeGrid({
           return (
             <div
               key={d}
-              className={`px-4 border border-zinc-800 relative`}
+              className={`px-4 border border-zinc-800 relative ${
+                DAY_SHADES[dayKind(d, closedDays, today)]
+              }`}
               style={{
                 height: `${gridHeight}px`,
               }}

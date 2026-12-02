@@ -1,5 +1,5 @@
 import type { BookingStatus } from "@/app/lib/booking";
-import { toShopTime } from "@/app/lib/schedule";
+import { toShopTime, appointmentSlotsByDay } from "@/app/lib/schedule";
 
 // One row of the staff bookings query in page.tsx. Keep it in step with that select:
 // a field added there needs adding here (and vice versa), since nothing checks the two match.
@@ -150,3 +150,34 @@ export function shortName(booking: StaffBooking): string {
     .filter(Boolean)
     .join(" ");
 }
+
+// What kind of day a calendar cell or column is, for its background:
+//   timeOff: the owner closed it (closed_days), past or future
+//   closed:  the shop never opens that weekday (no slots, e.g. Sunday)
+//   past:    an open day that's already gone
+//   open:    a day customers can still book
+// First match wins, so a past Sunday is "closed" and past time off stays "timeOff".
+export type DayKind = "open" | "past" | "closed" | "timeOff";
+
+export function dayKind(
+  date: string, // "YYYY-MM-DD", shop date
+  closedDays: Set<string>,
+  today: string, // "YYYY-MM-DD", from shopToday()
+): DayKind {
+  if (closedDays.has(date)) return "timeOff";
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+  if (appointmentSlotsByDay[weekday].length === 0) return "closed";
+  if (date < today) return "past";
+  return "open";
+}
+
+// Past is a faint grey, regular closed days a stronger grey, time off a dark red so it
+// stands out from an ordinary Sunday. Solid colours, not /opacity: MonthGrid's cells sit
+// on its zinc-800 grid lines, which would show through a see-through background.
+// open is "" so each grid keeps its own default (MonthGrid needs bg-background).
+export const DAY_SHADES: Record<DayKind, string> = {
+  open: "",
+  past: "bg-[#111113]",
+  closed: "bg-zinc-900",
+  timeOff: "bg-[#2a1214]",
+};

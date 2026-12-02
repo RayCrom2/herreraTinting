@@ -165,6 +165,20 @@ async function loadUpcomingSchedule(
   return byDate;
 }
 
+// Closed days from today on, so the reschedule form can block them. Only loaded while a booking's details are open.
+async function loadUpcomingClosedDays(
+  supabase: Awaited<ReturnType<typeof requireStaff>>["supabase"],
+): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("closed_days")
+    .select(`date`)
+    .gte("date", shopToday())
+    .overrideTypes<{ date: string }[], { merge: false }>();
+
+  if (error) throw new Error(`Failed to load closed days: ${error.message}`);
+  return (data ?? []).map((row) => row.date);
+}
+
 function visibleDateRange(cal: CalendarView): { start: string; end: string } {
   if (cal.view === "day" || cal.view === "week") {
     const day = cal.date;
@@ -220,42 +234,70 @@ async function BookingsCalendar({
   const rangeStart = `${addDaysToDateString(range.start, -1)}T00:00:00Z`;
   const rangeEnd = `${addDaysToDateString(range.end, 2)}T00:00:00Z`;
 
-  const { data: bookings, error } = await supabase
-    .from("bookings")
-    .select(
-      `id, starts_at, ends_at, status, booking_links  (
+  const [bookingsResult, closedResult] = await Promise.all([
+    supabase
+      .from("bookings")
+      .select(
+        `id, starts_at, ends_at, status, booking_links  (
       quote_links ( quotes(film_type, removal_price_cents, duration_minutes, quote_items(section, install, removal), quote_requests(id, first_name, last_name, phone, old_tint_condition, comment))))`,
-    )
-    .in("status", CALENDAR_STATUSES) // everything but cancelled; status picks each block's look
-    .gte("starts_at", rangeStart)
-    .lt("starts_at", rangeEnd)
-    .order("starts_at");
+      )
+      .in("status", CALENDAR_STATUSES) // everything but cancelled; status picks each block's look
+      .gte("starts_at", rangeStart)
+      .lt("starts_at", rangeEnd)
+      .order("starts_at"),
+    supabase
+      .from("closed_days")
+      .select("date")
+      .gte("date", range.start)
+      .lte("date", range.end)
+      .overrideTypes<{ date: string }[], { merge: false }>(),
+  ]);
 
+  const bookings = bookingsResult.data;
+  const error = bookingsResult.error;
   if (error) throw new Error(`Failed to load bookings: ${error.message}`);
+  if (closedResult.error)
+    throw new Error(
+      `Failed to load closed days: ${closedResult.error.message}`,
+    );
+
+  const closedDays = new Set((closedResult.data ?? []).map((row) => row.date));
 
   // The client has no generated schema types, so it guesses every embed is an array.
   // These are all to-one links, which PostgREST returns as objects: StaffBooking is the real shape.
   const byDay = groupByShopDay(bookings as unknown as StaffBooking[], range);
-  // Both only matter while a booking's details are open; load them side by side.
-  const [details, schedule] = cal.bookingId
+  // All three only matter while a booking's details are open; load them side by side.
+  const [details, schedule, upcomingClosed] = cal.bookingId
     ? await Promise.all([
         loadBookingDetails(supabase, cal.bookingId),
         loadUpcomingSchedule(supabase),
+        loadUpcomingClosedDays(supabase),
       ])
-    : [null, {}];
+    : [null, {}, []];
 
   return (
     <>
       {cal.view === "day" || cal.view === "week" ? (
-        <TimeGrid days={buildDays(range)} byDay={byDay} date={cal.date} />
+        <TimeGrid
+          days={buildDays(range)}
+          byDay={byDay}
+          date={cal.date}
+          closedDays={closedDays}
+        />
       ) : (
-        <MonthGrid month={cal.month} range={range} byDay={byDay} />
+        <MonthGrid
+          month={cal.month}
+          range={range}
+          byDay={byDay}
+          closedDays={closedDays}
+        />
       )}
       {details && (
         <BookingDetails
           booking={details}
           closeHref={currentViewHref(cal)}
           schedule={schedule}
+          closedDays={upcomingClosed}
         />
       )}
     </>

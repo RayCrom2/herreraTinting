@@ -28,6 +28,13 @@ export default function StaffLayout({
           >
             Booking Calendar
           </Link>
+          <span>※</span>
+          <Link
+            href="/staff/time-off"
+            className="font-semibold hover:text-red-400"
+          >
+            Time Off
+          </Link>
           {/* <nav className="flex gap-4 text-sm text-zinc-400">
             <Link href="/staff" className="hover:text-zinc-100">
               Open quotes

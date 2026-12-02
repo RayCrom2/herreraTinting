@@ -19,7 +19,6 @@ import type { BookingDetail, ScheduleByDate } from "./calendar";
 import DisplayTintCondition from "../components/DisplayTintCondition";
 import RescheduleBooking from "./RescheduleBooking";
 import ChangeStatus from "./ChangeStatus";
-import { ACTIVE_BOOKING_STATUSES } from "@/app/lib/booking";
 
 const heading = "text-xs font-semibold uppercase tracking-wide text-zinc-500";
 
@@ -29,10 +28,12 @@ export default function BookingDetails({
   booking,
   closeHref,
   schedule,
+  closedDays,
 }: {
   booking: BookingDetail;
   closeHref: string;
   schedule: ScheduleByDate; // upcoming jobs, for the reschedule form
+  closedDays: string[];
 }) {
   const quote = booking.booking_links.quote_links.quotes;
   const request = quote?.quote_requests;
@@ -241,6 +242,7 @@ export default function BookingDetails({
                 phone: request.phone,
               }}
               schedule={schedule}
+              closedDays={closedDays}
             />
           </>
         )}
