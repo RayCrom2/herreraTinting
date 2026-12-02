@@ -1,7 +1,7 @@
 -- Quote schema v2: quote_requests > quotes > quote_items
 --
 -- WARNING: this is a fresh start. It DROPS quote_requests, quotes, quote_items, bookings,
--- prices and install_times (if they exist) and everything in them, including the price list.
+-- prices and the link tables (if they exist) and everything in them, including the price list.
 -- Only run it while the data is test data.
 
 drop table if exists booking_links  cascade;
@@ -11,7 +11,6 @@ drop table if exists quote_items    cascade;
 drop table if exists quotes         cascade;
 drop table if exists quote_requests cascade;
 drop table if exists prices         cascade;
-drop table if exists install_times  cascade;
 
 -- 1. The customer's request: who they are, their car, their comment
 create table quote_requests (
@@ -22,7 +21,7 @@ create table quote_requests (
   last_name       text check (char_length(last_name) <= 100),   -- nullable for Instagram/phone leads
   phone           text check (phone ~ '^\d{10}$'),              -- 10 US digits, normalized by submitQuote
 
-  vehicle_type    text check (vehicle_type in ('coupe', 'sedan', 'suv', 'truck')),
+  vehicle_type    text check (vehicle_type in ('coupe', 'sedan', 'suv', 'truck2', 'truck4')),
   vehicle_year    int  check (vehicle_year between 1800 and 2100),
   vehicle_make    text check (char_length(vehicle_make) <= 50),
   vehicle_model   text check (char_length(vehicle_model) <= 50),
@@ -341,7 +340,7 @@ grant execute on function public.resend_quote(uuid, text) to authenticated;
 -- 10. Default install prices staff start from when pricing a quote. One row per vehicle type, film and window.
 --     Removal isn't here: it varies too much, so staff price it by hand.
 create table prices (
-  vehicle_type      text not null check (vehicle_type in ('coupe', 'sedan', 'suv', 'truck')),
+  vehicle_type      text not null check (vehicle_type in ('coupe', 'sedan', 'suv', 'truck2', 'truck4')),
   film_type         text not null check (film_type in ('c2-carbon', 'pronano-ceramic')),
   section           text not null check (section in (
                       'windshield', 'sunstrip', 'side-pair',
@@ -356,24 +355,6 @@ create table prices (
 alter table prices enable row level security;
 grant select on public.prices to authenticated;
 create policy "Staff read prices" on public.prices for select to authenticated using (true);
-
--- 11. Default install time per vehicle type and window. Time doesn't depend on the film,
---     so it's stored once here instead of on every film's row in prices.
-create table install_times (
-  vehicle_type      text not null check (vehicle_type in ('coupe', 'sedan', 'suv', 'truck')),
-  section           text not null check (section in (
-                      'windshield', 'sunstrip', 'side-pair',
-                      'rear-windshield', 'sunroof'
-                    )),
-
-  install_duration_minutes  int not null check (install_duration_minutes > 0),
-
-  primary key (vehicle_type, section)
-);
-
-alter table install_times enable row level security;
-grant select on public.install_times to authenticated;
-create policy "Staff read install times" on public.install_times for select to authenticated using (true);
 
 -- 12. Booking_links, generated after quote is accepted and has a 14 day TTL
 --     A foreign key can't check that the parent quote link is 'accepted'; the function
