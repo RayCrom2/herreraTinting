@@ -13,10 +13,13 @@ import { FRAME_GLOW } from "./ui";
 export default function BeforeAfter({
   pair,
   sizes = "(min-width: 1024px) 320px, 100vw",
+  eager = false,
 }: {
   pair: BeforeAfterPair;
   sizes?: string; // how wide the photo shows, so next/image picks the right file size
+  eager?: boolean; // on screen when the page opens: load now instead of lazily (LCP)
 }) {
+  const loading = eager ? "eager" : undefined;
   const [position, setPosition] = useState(50); // percent from the left
 
   const label =
@@ -30,12 +33,13 @@ export default function BeforeAfter({
           Inner: clips the photos, labels and handle to the rounded corners. */}
       <div className={`relative rounded-[22px] ${FRAME_GLOW}`}>
       <div className="relative aspect-[2/1] overflow-hidden rounded-[22px] bg-black select-none">
-        <Image src={pair.before} alt={`${pair.vehicle} before tint`} fill sizes={sizes} className="object-cover" />
+        <Image src={pair.before} alt={`${pair.vehicle} before tint`} fill sizes={sizes} loading={loading} className="object-cover" />
         <Image
           src={pair.after}
           alt={`${pair.vehicle} after tint`}
           fill
           sizes={sizes}
+          loading={loading}
           className="object-cover"
           style={{ clipPath: `inset(0 0 0 ${position}%)` }}
         />

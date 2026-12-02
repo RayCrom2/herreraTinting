@@ -34,8 +34,9 @@ export const H2 =
   "text-[clamp(32px,8.6vw,48px)] leading-[1.1] font-semibold tracking-[-0.014em]";
 
 // .btn: the red pill. `small` is .btn.sm (the header's quote button).
+// Full width on phones; from md it sizes to its text instead of spanning the column.
 export function buttonClass(small = false) {
-  return `inline-flex cursor-pointer w-full items-center justify-center rounded-full bg-brand text-white transition-colors hover:bg-brand-dk ${
+  return `inline-flex cursor-pointer w-full md:w-auto items-center justify-center rounded-full bg-brand text-white transition-colors hover:bg-brand-dk ${
     small ? "min-h-[30px] px-3.5 text-[14px]" : "min-h-11 px-6 text-[17px]"
   }`;
 }

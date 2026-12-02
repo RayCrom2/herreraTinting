@@ -3,7 +3,6 @@ import { inter } from "./fonts";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import { SheetProvider } from "./components/Sheets";
-import RevealOnScroll from "./components/RevealOnScroll";
 
 // Wraps the three marketing pages (the (site) group; the parentheses keep it out of the URL).
 // The root layout still owns <html> and <body>; this sets the site's font, colours and
@@ -21,7 +20,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         <main className="flex-1">{children}</main>
         <Footer />
       </SheetProvider>
-      <RevealOnScroll />
+      {/* No <RevealOnScroll /> here: each page renders its own (see RevealOnScroll.tsx). */}
     </div>
   );
 }

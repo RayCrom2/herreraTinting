@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import BeforeAfter from "./components/BeforeAfter";
 import Lightbox from "./components/Lightbox";
+import RevealOnScroll from "./components/RevealOnScroll";
 import { QuoteButton } from "./components/Sheets";
 import {
   buttonClass,
@@ -167,54 +168,58 @@ const td = "border-b border-[#2c2c2e] px-1 py-[11px]";
 export default function HomePage() {
   return (
     <>
-      {/* HERO: centred text, then the framed photo, then the benefit pills. */}
-      <section className="pt-[52px] pb-4 text-center">
-        <Container>
-          <Eyebrow>Automotive Window Tint</Eyebrow>
-          <h1 className={H1}>
-            Precision.
-            <br />
-            Performance.
-            <br />
-            <span className="text-brand-hi">Perfection.</span>
-          </h1>
-          <p className="mx-auto mt-4 max-w-[520px] text-[21px] leading-[1.38]">
-            Nano ceramic and carbon window film, installed by hand with care.
-            Cooler cabin, less glare, more privacy, and a clean black finish.
-          </p>
-          <div className="mt-[26px] flex flex-wrap items-center justify-center gap-x-7 gap-y-3.5">
-            <QuoteButton className={buttonClass()}>
-              Get a Free Quote
-            </QuoteButton>
-            <a href={CONTACT.phoneHref} className={TEXT_LINK}>
-              Call {CONTACT.phoneDisplay}
-            </a>
-          </div>
-          <p className="mt-[22px] text-[14px] text-muted">
-            <b className="font-semibold text-fg">Mon–Sat</b> · 9am–4pm
-            &nbsp;·&nbsp;{" "}
-            <b className="font-semibold text-fg">Appointments only</b>
-            <br />
-            <b className="font-semibold text-fg">ProNano Ceramic</b> &amp;{" "}
-            <b className="font-semibold text-fg">C2 Carbon</b> films
-          </p>
-        </Container>
+      {/* HERO: centred text, then the framed photo, then the benefit pills.
+          md and up: text on the left, photo on the right, pills underneath both. */}
+      <section className="pt-[52px] pb-4 text-center md:pt-20 md:pb-10">
+        <div className="md:mx-auto md:grid md:max-w-[1120px] md:grid-cols-[1fr_1.1fr] md:items-center md:gap-12 md:px-8 lg:gap-16">
+          <Container className="md:mx-0 md:max-w-none md:px-0 md:text-left">
+            <Eyebrow>Automotive Window Tint</Eyebrow>
+            {/* The column is narrower than the page, so the heading scales with it instead. */}
+            <h1 className={`${H1} md:text-[clamp(40px,5.4vw,64px)]`}>
+              Precision.
+              <br />
+              Performance.
+              <br />
+              <span className="text-brand-hi">Perfection.</span>
+            </h1>
+            <p className="mx-auto mt-4 max-w-[520px] text-[21px] leading-[1.38] md:mx-0 md:text-[19px] lg:text-[21px]">
+              Nano ceramic and carbon window film, installed by hand with care.
+              Cooler cabin, less glare, more privacy, and a clean black finish.
+            </p>
+            <div className="mt-[26px] flex flex-wrap items-center justify-center gap-x-7 gap-y-3.5 md:justify-start">
+              <QuoteButton className={buttonClass()}>
+                Get a Free Quote
+              </QuoteButton>
+              <a href={CONTACT.phoneHref} className={TEXT_LINK}>
+                Call {CONTACT.phoneDisplay}
+              </a>
+            </div>
+            <p className="mt-[22px] text-[14px] text-muted">
+              <b className="font-semibold text-fg">Mon–Sat</b> · 9am–4pm
+              &nbsp;·&nbsp;{" "}
+              <b className="font-semibold text-fg">Appointments only</b>
+              <br />
+              <b className="font-semibold text-fg">ProNano Ceramic</b> &amp;{" "}
+              <b className="font-semibold text-fg">C2 Carbon</b> films
+            </p>
+          </Container>
 
-        <div className="relative mx-2.5 mt-10 aspect-[4/3] overflow-hidden rounded-[28px] bg-page-2 shadow-frame sm:mx-auto sm:mt-12 sm:max-w-[940px]">
-          <Image
-            src="/images/hero.webp"
-            alt="A freshly tinted black Dodge Charger in the Herrera Tinting garage"
-            fill
-            preload
-            sizes="(min-width: 960px) 940px, 100vw"
-            className="object-cover"
-          />
+          <div className="relative mx-2.5 mt-10 aspect-[4/3] overflow-hidden rounded-[28px] bg-page-2 shadow-frame sm:mx-auto sm:mt-12 sm:max-w-[940px] md:mx-0 md:mt-0 md:max-w-none">
+            <Image
+              src="/images/hero.webp"
+              alt="A freshly tinted black Dodge Charger in the Herrera Tinting garage"
+              fill
+              preload
+              sizes="(min-width: 1120px) 560px, (min-width: 768px) 52vw, 100vw"
+              className="object-cover"
+            />
+          </div>
         </div>
 
         {/* Phones: one row you can swipe sideways. sm and up: centred and wrapping. */}
         <div
           aria-label="Benefits"
-          className="flex gap-2 overflow-x-auto px-5 pt-[22px] [scrollbar-width:none] sm:flex-wrap sm:justify-center sm:overflow-visible [&::-webkit-scrollbar]:hidden"
+          className="flex gap-2 overflow-x-auto px-5 pt-[22px] [scrollbar-width:none] sm:flex-wrap sm:justify-center sm:overflow-visible md:pt-12 [&::-webkit-scrollbar]:hidden"
         >
           {PILLS.map((pill) => (
             <span
@@ -424,6 +429,7 @@ export default function HomePage() {
           </div>
         </Container>
       </section>
+      <RevealOnScroll />
     </>
   );
 }
