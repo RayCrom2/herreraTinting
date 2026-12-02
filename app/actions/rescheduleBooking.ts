@@ -7,8 +7,11 @@ import { isValidDateString } from "../lib/validation";
 import {
   SHOP_CLOSE as LATEST,
   SHOP_OPEN as EARLIEST,
-  shopTimeToIso,
+  shopTimeToIso, 
+  appointmentSlotsByDay, 
+  shopToday,
 } from "../lib/schedule";
+import {  } from "../lib/schedule";
 
 // Moves a booking to a new shop date and start time, keeping its length. Status stays
 // 'scheduled'; only starts_at and ends_at change. Bound with the booking id in RescheduleBooking.
@@ -28,8 +31,31 @@ export async function rescheduleBooking(
   if (typeof newDate !== "string" || !isValidDateString(newDate)) {
     return { status: "error", message: "Pick a valid date." };
   }
+  if (newDate < shopToday()) {
+    return { status: "error", message: "Pick a day from today on." };
+  }
+  const weekday = new Date(`${newDate}T00:00:00Z`).getUTCDay();
+  if (appointmentSlotsByDay[weekday].length === 0) {
+    return { status: "error", message: "The shop is closed on that day of the week." };
+  }
   if (!Number.isInteger(newMinutes) || newMinutes < EARLIEST) {
     return { status: "error", message: "Pick a start time from 8:00 AM." };
+  }
+
+  // Owner time off (closed_days). The picker blocks these too, but anything can be posted.
+  // close_day won't close a day with bookings, so moving a job onto one must be refused as well.
+  const { data: closedDay, error: closedError } = await supabase
+    .from("closed_days")
+    .select("date")
+    .eq("date", newDate)
+    .maybeSingle();
+
+  if (closedError) {
+    console.error("Failed to check closed days:", closedError);
+    return { status: "error", message: "Something went wrong. Please try again." };
+  }
+  if (closedDay) {
+    return { status: "error", message: "The shop is closed that day." };
   }
 
   // The job keeps its length, so read the current times first.

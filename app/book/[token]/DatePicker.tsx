@@ -27,11 +27,14 @@ export default function DatePicker({
   token,
   durationMinutes,
   bookings,
+  closedDays,
 }: {
   token: string;
   durationMinutes: number; // the page only renders the picker once the quote has a duration
   bookings: BookingsByDate;
+  closedDays: string[]; // "YYYY-MM-DD", owner time off; book_appointment refuses these too
 }) {
+  const closed = new Set(closedDays);
   const [selected, setSelected] = useState<Date>();
   const [time, setTime] = useState<number | null>(null);
   const [state, formAction, isPending] = useActionState(bookAppointment, {
@@ -50,13 +53,15 @@ export default function DatePicker({
       conflictsWithBooking({ start: slot, end: slot + durationMinutes }, b),
     );
   }
-  // Days before the buffer, or with no slots (closed), can't be picked.
+  // Days outside the booking window, closed for time off, with no slots (closed weekday),
+  // or with every slot taken can't be picked.
   function isDisabled(date: Date): boolean {
     const day = toDateString(date);
     const slots = appointmentSlotsByDay[date.getDay()];
     return (
       day < earliestBookableDate() ||
       day > latestBookableDate() ||
+      closed.has(day) ||
       slots.length === 0 ||
       slots.every((slot) => slotIsTaken(day, slot))
     );

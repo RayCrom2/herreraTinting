@@ -11,7 +11,13 @@ import {
   formatProperNoun,
   formatPhone,
 } from "@/app/lib/quote";
-import { shopDayFormat, shopTimeFormat, toShopTime } from "@/app/lib/schedule";
+import {
+  earliestBookableDate,
+  latestBookableDate,
+  shopDayFormat,
+  shopTimeFormat,
+  toShopTime,
+} from "@/app/lib/schedule";
 import {
   ACTIVE_BOOKING_STATUSES,
   type BookingsByDate,
@@ -218,17 +224,34 @@ async function BookAppointment({
     );
   }
 
-  const { data: bookingsInUTC, error: bookingsInUTCError } = await admin
-    .from("bookings")
-    .select(`starts_at, ends_at`)
-    .in("status", ACTIVE_BOOKING_STATUSES) // a job in the shop still blocks its slot
-    .gt("ends_at", new Date().toISOString())
-    .overrideTypes<
-      { starts_at: string; ends_at: string }[],
-      { merge: false }
-    >();
+  // Independent reads, so load them side by side.
+  const [bookingsResult, closedResult] = await Promise.all([
+    admin
+      .from("bookings")
+      .select(`starts_at, ends_at`)
+      .in("status", ACTIVE_BOOKING_STATUSES) // a job in the shop still blocks its slot
+      .gt("ends_at", new Date().toISOString())
+      .overrideTypes<
+        { starts_at: string; ends_at: string }[],
+        { merge: false }
+      >(),
+    // Owner time off. Only the days the picker can show matter.
+    admin
+      .from("closed_days")
+      .select("date")
+      .gte("date", earliestBookableDate())
+      .lte("date", latestBookableDate())
+      .overrideTypes<{ date: string }[], { merge: false }>(),
+  ]);
+
+  const { data: bookingsInUTC, error: bookingsInUTCError } = bookingsResult;
   if (bookingsInUTCError)
     throw new Error(`Failed to load bookings: ${bookingsInUTCError.message}`);
+  if (closedResult.error)
+    throw new Error(`Failed to load closed days: ${closedResult.error.message}`);
+
+  // A plain array: DatePicker is a client component, so props must be serializable (no Set).
+  const closedDays = (closedResult.data ?? []).map((row) => row.date);
 
   const bookingsByDate: BookingsByDate = {};
   (bookingsInUTC ?? []).forEach((b) => {
@@ -289,6 +312,7 @@ async function BookAppointment({
           token={token}
           durationMinutes={duration}
           bookings={bookingsByDate}
+          closedDays={closedDays}
         />
       </div>
     </div>

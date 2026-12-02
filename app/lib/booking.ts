@@ -42,3 +42,8 @@ export const initialRescheduleState: RescheduleState = {
   status: "idle",
   message: "",
 };
+
+export type CloseDayState = RescheduleState;
+export const initialCloseDayState: CloseDayState = initialRescheduleState;
+export type OpenDayState = RescheduleState;
+export const initialOpenDayState: OpenDayState = initialRescheduleState;

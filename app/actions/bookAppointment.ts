@@ -49,6 +49,11 @@ export async function bookAppointment(_prevState: BookState, formData: FormData)
     if (error.code === "23514") {
       return { message: "That time wouldn't leave enough time to finish before we close. Please pick an earlier time." };
     }
+    // HT001 is book_appointment's closed-day check: ____
+    // ____ (what happened to the link, can they pick again?)
+    if (error.code === "HT001") {
+      return { message: "Sorry, we're closed that day. Please pick another date." };
+    }
     return { message: "Something went wrong. Please try again." };
   }
 

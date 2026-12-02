@@ -488,6 +488,17 @@ declare
   v_starts_at       timestamptz;
   v_booking_id      uuid;
 begin
+  -- Same lock close_day takes, so a day can't be closed while it's being booked.
+  perform pg_advisory_xact_lock(hashtext(p_date::text));
+
+  if exists (
+    select 1 from public.closed_days c
+    where p_date = c.date
+  ) then
+    raise exception 'The shop is closed that day'
+      using errcode = 'HT001';
+  end if;
+
   update public.booking_links
   set status = 'used'
   where token_hash = p_booking_link_token_hash
@@ -603,3 +614,59 @@ $$;
 -- Only logged-in staff can send. (Every authenticated user is staff; see claude/memory.md.)
 revoke execute on function public.resend_booking_link(uuid, text) from public, anon;
 grant execute on function public.resend_booking_link(uuid, text) to authenticated;
+
+-- 17. Days the shop is closed (owner time off). One row per shop-local day.
+create table closed_days (
+  date        date primary key,          -- shop day, America/Los_Angeles
+  entered_at  timestamptz not null default now()
+);
+
+alter table closed_days enable row level security;
+grant select, update, insert, delete on public.closed_days to authenticated;
+create policy "Staff manage closed_days" on public.closed_days for all to authenticated using (true) with check (true);
+
+grant select on public.closed_days to service_role;
+
+-- 18. Called by the staff "Close day" action. Closes a shop day for time off, unless
+--     a scheduled or in-progress booking is already on it.
+create or replace function public.close_day(
+  p_dates  date[]      -- shop days, "YYYY-MM-DD"
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_date date;
+begin
+
+  if coalesce(array_length(p_dates, 1), 0) = 0 then
+    raise exception 'No days given' using errcode = 'invalid_parameter_value';
+  end if;
+  
+  -- Lock each day in date order. Two staff closing overlapping days then queue
+  -- instead of deadlocking (each holding one lock and waiting on the other's).
+  foreach v_date in array (select array_agg(d order by d) from unnest(p_dates) d)
+  loop
+    perform pg_advisory_xact_lock(hashtext(v_date::text));
+  end loop;
+
+  if exists (
+    select 1
+    from public.bookings b
+    where (b.starts_at at time zone 'America/Los_Angeles')::date = any(p_dates)   -- "is in the array"
+      and b.status in ('scheduled', 'in_progress')
+  ) then
+    raise exception 'One or more days have bookings on them'
+      using errcode = 'check_violation';
+  end if;
+
+  -- distinct: the same day twice in the array would otherwise hit the primary key.
+  insert into public.closed_days (date)
+  select distinct d from unnest(p_dates) d;
+end;
+$$;
+
+revoke execute on function public.close_day(date[]) from public, anon;
+grant execute on function public.close_day(date[]) to authenticated;
