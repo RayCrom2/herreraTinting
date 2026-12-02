@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import BeforeAfter from "../components/BeforeAfter";
 import Lightbox from "../components/Lightbox";
+import RevealOnScroll from "../components/RevealOnScroll";
 import { Container, FRAME_GLOW, PageHead, SectionHead, TEXT_LINK } from "../components/ui";
 import { BEFORE_AFTER } from "../results";
 import { CONTACT } from "../site";
@@ -36,8 +37,9 @@ export default function OurWorkPage() {
       {/* All six pairs: one column on phones, two from lg. */}
       <section id="all-work" className="pb-[72px]">
         <Container className="grid gap-7 lg:grid-cols-2 lg:gap-5">
-          {BEFORE_AFTER.map((pair) => (
-            <BeforeAfter key={pair.vehicle} pair={pair} sizes="(min-width: 1024px) 470px, 100vw" />
+          {/* The first row (one pair on phones, two from lg) is on screen when the page opens. */}
+          {BEFORE_AFTER.map((pair, i) => (
+            <BeforeAfter key={pair.vehicle} pair={pair} sizes="(min-width: 1024px) 470px, 100vw" eager={i < 2} />
           ))}
         </Container>
       </section>
@@ -54,7 +56,7 @@ export default function OurWorkPage() {
         </Container>
 
         {/* The rail: a sideways-scrolling row that snaps photo by photo. Tap one to enlarge. */}
-        <div className="reveal flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pt-2 pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="reveal flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pt-2 pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden justify-center-safe">
           {GALLERY.map((photo) => (
             <Lightbox
               key={photo.src}
@@ -90,6 +92,7 @@ export default function OurWorkPage() {
           </div>
         </Container>
       </section>
+      <RevealOnScroll />
     </>
   );
 }

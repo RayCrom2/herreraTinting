@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import RevealOnScroll from "../components/RevealOnScroll";
 import { QuoteButton } from "../components/Sheets";
 import { Container, PageHead, SectionHead } from "../components/ui";
 
@@ -87,7 +88,8 @@ export default function TintLawFaqPage() {
               <svg viewBox="0 0 320 436" width="100%" role="img" aria-label="Diagram of California tint limits by window">
                 <rect x="40" y="20" width="240" height="380" rx="70" fill="none" stroke="#a1a1a6" strokeWidth="3" />
                 <path d="M70 110 Q160 70 250 110 L240 150 Q160 125 80 150 Z" fill="#3f3f46" />
-                <path d="M70 110 Q160 70 250 110 L248 118 Q160 82 72 118 Z" className="fill-brand" />
+                {/* The car faces up, so the windshield's top (roof) edge is its back edge. */}
+                <path d="M78 142 Q160 117 242 142 L240 150 Q160 125 80 150 Z" className="fill-brand" />
                 <rect x="46" y="165" width="22" height="80" rx="6" className="fill-brand" opacity=".35" />
                 <rect x="252" y="165" width="22" height="80" rx="6" className="fill-brand" opacity=".35" />
                 <rect x="46" y="255" width="22" height="70" rx="6" className="fill-brand" />
@@ -132,6 +134,7 @@ export default function TintLawFaqPage() {
           </div>
         </Container>
       </section>
+      <RevealOnScroll />
     </>
   );
 }
