@@ -118,8 +118,8 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
         {displayedQuotes.length} quote{displayedQuotes.length > 1 ? "s" : null},{" "}
         {isNonDescendingOrder ? "oldest" : "newest"} first
         {/* Column labels only make sense when the dates are columns (desktop) */}
-        <span className="ml-auto hidden w-36 md:block">Date Quoted:</span>
-        <span className="hidden w-36 md:block">Date Requested:</span>
+        <span className="ml-auto hidden w-36 md:block">Date Requested:</span>
+        <span className="hidden w-38 md:block pl-2">Date Quoted:</span>
         <span className="hidden w-32 md:block" />{" "}
         {/* the button-width spacer */}
       </p>
@@ -155,23 +155,21 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
                 </p>
                 <p className="mt-1 text-sm text-zinc-400">
                   {sections.map((s) => sectionLabels[s]).join(", ")}
-                  {/* {r.removal_request === "yes" && " · Removal"}
-                  {r.removal_request === "not-sure" && " · Removal?"} */}
                 </p>
                 {/* On mobile the date columns are hidden, so show them inline */}
                 <p className="mt-1 text-xs text-zinc-500 md:hidden">
                   Requested {shopDateFormat.format(new Date(r.created_at))}
                   {r.replied_at &&
-                    ` · Quoted ${shopDateFormat.format(new Date(r.created_at))}`}
+                    ` · Quoted ${shopDateFormat.format(new Date(r.replied_at))}`}
                 </p>
               </div>
+              <span className="hidden w-36 shrink-0 text-sm text-zinc-400 md:block">
+                {shopDateFormat.format(new Date(r.created_at))}
+              </span>
               <span className="hidden w-36 shrink-0 text-sm text-zinc-400 text-center pr-10 md:block">
                 {r.replied_at
-                  ? shopDateFormat.format(new Date(r.created_at))
+                  ? shopDateFormat.format(new Date(r.replied_at))
                   : "-"}
-              </span>
-              <span className="hidden w-36 shrink-0 text-sm text-zinc-400 pl-1 md:block">
-                {shopDateFormat.format(new Date(r.created_at))}
               </span>
               <Link
                 href={`/staff/quotes/${r.id}`}

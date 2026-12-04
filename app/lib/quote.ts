@@ -47,6 +47,11 @@ export const sectionLabels: Record<string, string> = {
   sunroof: "Sunroof",
 };
 
+// Windows that only come in one film, whichever film the quote is for.
+export const sectionOnlyFilm: Record<string, string> = {
+  sunstrip: 'c2-carbon',
+};
+
 
 
 const sectionOrder = Object.keys(sectionLabels);
@@ -177,6 +182,10 @@ export const vehicleTypes = [
     label: "SUV",
   },
   {
+    value: "extcab",
+    label: "Truck (Extended Cab)"
+  },
+  {
     value: "truck2",
     label: "Truck (2-door)"
   },
@@ -184,7 +193,9 @@ export const vehicleTypes = [
     value: "truck4",
     label: "Truck (4-door)",
   },
+  
 ];
+
 
 type tintConditions = {
   value: string;
