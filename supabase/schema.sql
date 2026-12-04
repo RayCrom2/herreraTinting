@@ -21,7 +21,7 @@ create table quote_requests (
   last_name       text check (char_length(last_name) <= 100),   -- nullable for Instagram/phone leads
   phone           text check (phone ~ '^\d{10}$'),              -- 10 US digits, normalized by submitQuote
 
-  vehicle_type    text check (vehicle_type in ('coupe', 'sedan', 'suv', 'truck2', 'truck4')),
+  vehicle_type    text check (vehicle_type in ('coupe', 'sedan', 'suv', 'extcab', 'truck2', 'truck4')),
   vehicle_year    int  check (vehicle_year between 1800 and 2100),
   vehicle_make    text check (char_length(vehicle_make) <= 50),
   vehicle_model   text check (char_length(vehicle_model) <= 50),
@@ -340,10 +340,10 @@ grant execute on function public.resend_quote(uuid, text) to authenticated;
 -- 10. Default install prices staff start from when pricing a quote. One row per vehicle type, film and window.
 --     Removal isn't here: it varies too much, so staff price it by hand.
 create table prices (
-  vehicle_type      text not null check (vehicle_type in ('coupe', 'sedan', 'suv', 'truck2', 'truck4')),
+  vehicle_type      text not null check (vehicle_type in ('coupe', 'sedan', 'suv', 'extcab', 'truck2', 'truck4')),
   film_type         text not null check (film_type in ('c2-carbon', 'pronano-ceramic')),
   section           text not null check (section in (
-                      'windshield', 'sunstrip', 'side-pair',
+                      'windshield', 'sunstrip', 'front-sides','rear-sides',
                       'rear-windshield', 'sunroof'
                     )),
 

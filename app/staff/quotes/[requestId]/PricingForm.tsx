@@ -22,6 +22,7 @@ import {
   type PricingItem,
   PricingQuote,
   Price,
+  sectionOnlyFilm,
 } from "../../../lib/quote";
 import CustomerLink, { type Customer } from "./CustomerLink";
 import RecreateQuoteLink from "./RecreateQuoteLink";
@@ -156,22 +157,13 @@ export default function PricingForm({
     () => false, // during the server render
   );
 
-  // The price list stores front and rear sides as one row.
-  const listSection = (section: string) =>
-    section === "front-sides" || section === "rear-sides"
-      ? "side-pair"
-      : section;
-  // Only c2-carbon film is available for sunstrip
-  const listFilm = (film: string, section: string) =>
-    section === "sunstrip" ? "c2-carbon" : film;
-
   // The price list row for a vehicle type, film and window.
   const priceFor = (type: string, film: string, section: string) =>
     prices.find(
       (price) =>
         price.vehicle_type === type &&
-        price.film_type === listFilm(film, section) &&
-        price.section === listSection(section),
+        price.film_type === (sectionOnlyFilm[section] ?? film) &&
+        price.section === section,
     );
 
   // What the price list suggests for a vehicle type, as input strings.
@@ -370,6 +362,14 @@ export default function PricingForm({
 
               {installSections.map((section, idx) => {
                 const label = sectionLabels[section];
+                const onlyFilm = sectionOnlyFilm[section]; // "c2-carbon" for sunstrip, undefined otherwise
+
+                const sharedItems = onlyFilm
+                  ? filmQuotes
+                      .map((quote) => itemFor(quote, section))
+                      .filter((item): item is PricingItem => !!item?.install)
+                  : [];
+
                 return (
                   <div
                     key={section}
@@ -382,7 +382,10 @@ export default function PricingForm({
                     {/* Empty cells keep the desktop columns lined up; on mobile they're dropped. */}
                     {filmQuotes.map((quote) => {
                       const item = itemFor(quote, section);
-                      if (!item?.install) {
+                      if (
+                        !item?.install ||
+                        (onlyFilm && item !== sharedItems[0])
+                      ) {
                         return (
                           <div
                             key={quote.id}
@@ -392,15 +395,21 @@ export default function PricingForm({
                         );
                       }
                       const film = filmLabels[quote.film_type!];
+                      const ids = onlyFilm
+                        ? sharedItems.map((shared) => shared.id)
+                        : [item.id];
+
                       return (
-                        <div key={quote.id} className="md:self-start">
+                        <div
+                          key={quote.id}
+                          className={`md:self-start ${quote.film_type === "pronano-ceramic" ? "max-md:col-start-2" : ""}`}
+                        >
                           <span
                             aria-hidden
                             className={`${mobileLabelClass} ${filmColors[quote.film_type!]} `}
                           >
                             {film} ($)
                           </span>
-
                           {priceInput(
                             fieldName("install_price", item.id),
                             `${label} ${film} price`,
@@ -409,9 +418,28 @@ export default function PricingForm({
                             (value) =>
                               setInstallInputs((current) => ({
                                 ...current,
-                                [item.id]: value,
+                                ...Object.fromEntries(
+                                  ids.map((id) => [id, value]),
+                                ),
                               })),
                           )}
+                          {ids.slice(1).map((id) => (
+                            <input
+                              key={id}
+                              type="hidden"
+                              name={fieldName("install_price", id)}
+                              value={installInputs[id]}
+                            />
+                          ))}
+                          {onlyFilm &&
+                            (sharedItems.length > 1 ||
+                              quote.film_type !== onlyFilm) && (
+                              <p className="mt-1 text-xs text-zinc-500">
+                                {sharedItems.length > 1
+                                  ? "Price for both"
+                                  : `${filmLabels[onlyFilm]} only`}
+                              </p>
+                            )}
                         </div>
                       );
                     })}
