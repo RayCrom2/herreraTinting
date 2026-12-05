@@ -158,7 +158,7 @@ const POINTS = [
   { title: "Skilled installers", text: "Clean, flawless results" },
   { title: "Premium film", text: "Built for durability" },
   { title: "Home garage", text: "Convenient & personal" },
-  { title: "Satisfaction", text: "Guaranteed" },
+  { title: "Satisfaction", text: "Guaranteed with \nLifetime Warranty" },
 ];
 
 const th =
@@ -194,13 +194,33 @@ export default function HomePage() {
                 Call {CONTACT.phoneDisplay}
               </a>
             </div>
+            {/* Warranty pill: hugs its text; centred on mobile, left-aligned with the heading on md+. */}
+            <div className="mx-auto mt-5 flex w-fit items-center gap-2 rounded-full border border-green-500/40 bg-green-500/10 py-1.5 pr-4 pl-1.5 text-[14px] font-medium text-green-300 md:mx-0">
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-green-500 text-black">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M5 12l5 5L20 7" />
+                </svg>
+              </span>
+              Lifetime Warranty Included
+            </div>
             <p className="mt-[22px] text-[14px] text-muted">
               <b className="font-semibold text-fg">Mon–Sat</b> · 9am–4pm
               &nbsp;·&nbsp;{" "}
               <b className="font-semibold text-fg">Appointments only</b>
               <br />
-              <b className="font-semibold text-fg">ProNano Ceramic</b> &amp;{" "}
-              <b className="font-semibold text-fg">C2 Carbon</b> films
+              <b className="font-semibold text-fg">
+                ProNano Ceramic
+              </b> &amp; <b className="font-semibold text-fg">C2 Carbon</b>{" "}
+              films
             </p>
           </Container>
 
@@ -419,13 +439,15 @@ export default function HomePage() {
                   className="rounded-[18px] border border-line bg-page-2 p-4"
                 >
                   <b className="block text-[15px] font-semibold">{p.title}</b>
-                  <span className="mt-0.5 block text-[13px] leading-[1.35] text-muted">
+                  <span className="mt-0.5 block text-[13px] leading-[1.35] text-muted whitespace-pre-line">
                     {p.text}
                   </span>
                 </div>
               ))}
             </div>
-            <QuoteButton className={buttonClass()}>Work with us</QuoteButton>
+            <QuoteButton className={`md:w-full ${buttonClass()}`}>
+              Work with us
+            </QuoteButton>
           </div>
         </Container>
       </section>
