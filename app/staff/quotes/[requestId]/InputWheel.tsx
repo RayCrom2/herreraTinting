@@ -85,7 +85,7 @@ function Wheel({
   );
 }
 
-const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
+const HOURS = Array.from({ length: 13 }, (_, i) => i);
 const MINUTES = Array.from({ length: 12 }, (_, i) => 5 * i); // or step by 5
 
 export default function TimePicker({
