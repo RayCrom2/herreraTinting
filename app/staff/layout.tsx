@@ -18,7 +18,7 @@ export default function StaffLayout({
   return (
     <div className="min-h-screen text-zinc-100">
       <header className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
-        <nav className="flex max-md:grid max-md:fixed max-md:bg-black max-md:bottom-0 max-md:inset-x-0 max-md:grid-cols-3 max-md:divide-x max-md:divide-zinc-800 max-md:py-4 md:items-center md:gap-6">
+        <nav className="flex max-md:grid max-md:fixed max-md:bg-black max-md:bottom-0 max-md:h-16 max-md:z-50 max-md:inset-x-0 max-md:grid-cols-3 max-md:divide-x max-md:divide-zinc-800 max-md:py-4 md:items-center md:gap-6">
           <Link
             href="/staff/bookings"
             className="font-semibold hover:text-red-400 max-md:flex max-md:justify-center"
@@ -58,7 +58,7 @@ export default function StaffLayout({
         </div>
       </header>
       {/* No max-w here: each page sets its own width (bookings is wider than the quote pages). */}
-      <main className="px-4 py-8">
+      <main className="px-4 py-8 max-md:pb-24">
         <Suspense
           fallback={
             <p className="mx-auto max-w-5xl text-zinc-400">Loading...</p>
