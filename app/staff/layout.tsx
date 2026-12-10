@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireStaff } from "../lib/dal";
 import { logout } from "../actions/auth";
+import { HomeIcon, CalendarIcon, AlarmClockIcon } from "./NavIcons";
 
 // Reads the session, so it streams in at request time inside <Suspense>.
 async function StaffEmail() {
@@ -17,33 +18,31 @@ export default function StaffLayout({
   return (
     <div className="min-h-screen text-zinc-100">
       <header className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
-        <div className="flex items-center gap-6">
-          <Link href="/staff" className="font-semibold hover:text-red-400">
-            Herrera Tinting · Staff
-          </Link>
-          <span>※</span>
+        <nav className="flex max-md:grid max-md:fixed max-md:bg-black max-md:bottom-0 max-md:inset-x-0 max-md:grid-cols-3 max-md:divide-x max-md:divide-zinc-800 max-md:py-4 md:items-center md:gap-6">
           <Link
             href="/staff/bookings"
-            className="font-semibold hover:text-red-400"
+            className="font-semibold hover:text-red-400 max-md:flex max-md:justify-center"
           >
-            Booking Calendar
+            <CalendarIcon className="h-6 w-6 md:hidden" />
+            <span className="max-md:hidden">Calendar</span>
           </Link>
-          <span>※</span>
+
+          <span className="max-md:hidden">※</span>
+          <Link href="/staff" className="font-semibold hover:text-red-400 max-md:flex max-md:justify-center">
+            <HomeIcon className="h-6 w-6 md:hidden" />
+            <span className="max-md:hidden">Quotes</span>
+          </Link>
+
+          <span className="max-md:hidden">※</span>
           <Link
             href="/staff/time-off"
-            className="font-semibold hover:text-red-400"
+            className="font-semibold hover:text-red-400 max-md:flex max-md:justify-center"
           >
-            Time Off
+            <AlarmClockIcon className="h-6 w-6 md:hidden" />
+            <span className="max-md:hidden">Time Off</span>
           </Link>
-          {/* <nav className="flex gap-4 text-sm text-zinc-400">
-            <Link href="/staff" className="hover:text-zinc-100">
-              Open quotes
-            </Link>
-            <Link href="/staff/sent" className="hover:text-zinc-100">
-              Sent quotes
-            </Link>
-          </nav> */}
-        </div>
+        </nav>
+
         <div className="flex items-center gap-4 text-sm">
           <Suspense fallback={null}>
             <StaffEmail />
