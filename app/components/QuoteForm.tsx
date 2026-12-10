@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { initialState, vehicleTypes, oldTintConditions } from "../lib/quote";
+import {
+  initialState,
+  vehicleTypes,
+  oldTintConditions,
+  sectionOnlyFilm,
+  filmLabels,
+} from "../lib/quote";
 import { submitQuote } from "../actions/submitQuote";
 
 const filmOptions = [
@@ -172,12 +178,15 @@ function CarDiagram({ tinted }: { tinted: Segment[] | null }) {
 }
 
 // One card per window area. Used for both "needs tint" and "needs removal".
+// showFilmNotes marks windows that only come in one film (tint picker only; removal has no film).
 function WindowPicker({
   name,
   selected,
+  showFilmNotes = false,
 }: {
   name: string;
   selected?: string | string[];
+  showFilmNotes?: boolean;
 }) {
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -195,6 +204,11 @@ function WindowPicker({
           <CarDiagram tinted={option.tinted} />
           <span className={optionTitleClass}>{option.label}</span>
           <span className={optionTextClass}>{option.description}</span>
+          {showFilmNotes && sectionOnlyFilm[option.value] && (
+            <span className=" rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-semibold text-blue-400">
+              {filmLabels[sectionOnlyFilm[option.value]]}
+            </span>
+          )}
         </label>
       ))}
     </div>
@@ -218,7 +232,9 @@ function ConditionPicker({ selected }: { selected?: string | string[] }) {
       <summary
         className={`${inputClass} relative cursor-pointer list-none truncate pr-10 [&::-webkit-details-marker]:hidden`}
       >
-        {summary || <span className="text-muted/70">Select all that apply</span>}
+        {summary || (
+          <span className="text-muted/70">Select all that apply</span>
+        )}
         <svg
           aria-hidden="true"
           viewBox="0 0 20 20"
@@ -244,7 +260,9 @@ function ConditionPicker({ selected }: { selected?: string | string[] }) {
               value={c.value}
               // defaultChecked, not checked: React resets the form after a failed submit,
               // and a reset restores defaultChecked (the submitted values) on each box.
-              defaultChecked={Array.isArray(selected) && selected.includes(c.value)}
+              defaultChecked={
+                Array.isArray(selected) && selected.includes(c.value)
+              }
               onChange={(e) =>
                 setChecked((prev) =>
                   e.target.checked
@@ -500,7 +518,7 @@ export default function QuoteForm() {
             Pick all that apply. Red = tinted.
           </span>
         </legend>
-        <WindowPicker name="windows" selected={values.windows} />
+        <WindowPicker name="windows" showFilmNotes selected={values.windows} />
         <FieldError message={errors.windows} />
       </fieldset>
 
