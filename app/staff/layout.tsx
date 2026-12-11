@@ -18,7 +18,7 @@ export default function StaffLayout({
   return (
     <div className="min-h-screen text-zinc-100">
       <header className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
-        <nav className="flex max-md:grid max-md:fixed max-md:bg-black max-md:bottom-0 max-md:h-16 max-md:z-50 max-md:inset-x-0 max-md:grid-cols-3 max-md:divide-x max-md:divide-zinc-800 max-md:py-4 md:items-center md:gap-6">
+        <nav className="fixed inset-x-0 bottom-0 z-50 grid h-16 grid-cols-3 divide-x divide-zinc-800 border-t border-zinc-300 bg-black py-4 md:static md:flex md:h-auto md:items-center md:gap-6 md:divide-x-0 md:border-t-0 md:bg-transparent md:py-0">
           <Link
             href="/staff/bookings"
             className="font-semibold hover:text-red-400 max-md:flex max-md:justify-center"
@@ -28,7 +28,10 @@ export default function StaffLayout({
           </Link>
 
           <span className="max-md:hidden">※</span>
-          <Link href="/staff" className="font-semibold hover:text-red-400 max-md:flex max-md:justify-center">
+          <Link
+            href="/staff"
+            className="font-semibold hover:text-red-400 max-md:flex max-md:justify-center"
+          >
             <HomeIcon className="h-6 w-6 md:hidden" />
             <span className="max-md:hidden">Quotes</span>
           </Link>
@@ -43,14 +46,14 @@ export default function StaffLayout({
           </Link>
         </nav>
 
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex items-center gap-4 text-sm ml-auto">
           <Suspense fallback={null}>
             <StaffEmail />
           </Suspense>
           <form action={logout}>
             <button
               type="submit"
-              className="text-red-400 hover:underline cursor-pointer "
+              className="text-red-400 hover:underline cursor-pointer"
             >
               Log out
             </button>
