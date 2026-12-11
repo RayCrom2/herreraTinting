@@ -69,25 +69,28 @@ function DayHeader({
   detailed: boolean;
   isToday: boolean;
 }) {
-  const [, month, day] = date.split("-");
+  const [year, month, day] = date.split("-");
   const d = utcDate(date);
+  const dayHref = viewHref("Day", date);
   return (
     <>
-      <span className="flex flex-col items-center gap-0.5 leading-tight md:hidden">
-        <span>
-          {detailed ? weekdayFormat.format(d) : narrowWeekdayFormat.format(d)}
+      <Link href={dayHref}>
+        <span className="flex flex-col items-center gap-0.5 leading-tight md:hidden">
+          <span>
+            {detailed ? weekdayFormat.format(d) : narrowWeekdayFormat.format(d)}
+          </span>
+          <span
+            className={`inline-flex size-6 items-center justify-center ${isToday ? TODAY : ""}`}
+          >
+            {Number(day)}
+          </span>
         </span>
         <span
-          className={`inline-flex size-6 items-center justify-center ${isToday ? TODAY : ""}`}
+          className={`hidden px-2.5 hover:text-zinc-500 py-0.5 md:inline-block ${isToday ? TODAY : ""}`}
         >
-          {Number(day)}
+          {weekdayFormat.format(d)} {Number(month)}/{Number(day)}
         </span>
-      </span>
-      <span
-        className={`hidden px-2.5 py-0.5 md:inline-block ${isToday ? TODAY : ""}`}
-      >
-        {weekdayFormat.format(d)} {Number(month)}/{Number(day)}
-      </span>
+      </Link>
     </>
   );
 }
