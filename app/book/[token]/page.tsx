@@ -44,10 +44,10 @@ function StatusMessage({
   children: React.ReactNode;
 }) {
   return (
-    <>
+    <div className="block">
       <h1 className="mt-3 text-2xl font-bold">{title}</h1>
       <p className="mt-2 text-zinc-400">{children}</p>
-    </>
+    </div>
   );
 }
 
@@ -164,9 +164,26 @@ async function BookAppointment({
     if (booking?.status === "cancelled") {
       return (
         <>
-          <StatusMessage title="This appointment was cancelled">
-            Text us if you&apos;d like to book a new time.
-          </StatusMessage>
+          <div className="flex pt-4 gap-2">
+            <Image
+              src="/images/logo.webp"
+              alt=""
+              width={80}
+              height={80}
+              preload
+              className="size-20 rounded-[26px] object-cover shadow-[0_0_0_1px_var(--color-chrome)] right-0"
+            />
+            <StatusMessage title="This appointment was cancelled">
+              Text us at{" "}
+              <a
+                href="tel:+17075089273"
+                className="text-red-400 underline hover:text-red-300"
+              >
+                707-508-9273
+              </a>{" "}
+              if you&apos;d like to book a new time.
+            </StatusMessage>
+          </div>
           <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm">
             <dt className="text-zinc-400">Customer:</dt>
             <dd className="font-medium">{customerName}</dd>
@@ -183,13 +200,9 @@ async function BookAppointment({
             <dd className="font-medium">
               {shopDayFormat.format(new Date(booking.starts_at))}
             </dd>
-            <dt className="text-zinc-400">Drop off</dt>
+            <dt className="text-zinc-400">Time</dt>
             <dd className="font-medium">
               {shopTimeFormat.format(new Date(booking.starts_at))}
-            </dd>
-            <dt className="text-zinc-400">Ready around</dt>
-            <dd className="font-medium">
-              {shopTimeFormat.format(new Date(booking.ends_at))}
             </dd>
           </dl>
         </>
