@@ -139,6 +139,7 @@ export default function RescheduleBooking({
 
   return (
     <form
+      noValidate
       action={formAction}
       className="mt-5 space-y-4 border-t border-zinc-800 pt-4 text-sm"
     >
@@ -222,7 +223,7 @@ export default function RescheduleBooking({
         <span className={heading}>Start time</span>
         <input
           type="time"
-          step={900}
+          step={300}
           min={toTimeValue(EARLIEST)}
           max={toTimeValue(LATEST - durationMinutes)}
           value={startMinutes !== null ? toTimeValue(startMinutes) : ""}
@@ -290,8 +291,8 @@ export default function RescheduleBooking({
           confirmLabel="Yes, reschedule"
           disabled={!selected || !timeInRange || hasOverlap || unchanged}
           isPending={isPending}
-          backClassName="w-full rounded-full border border-green-500/70 bg-green-500/10 px-5 py-3 font-semibold text-green-400 transition-colors hover:border-green-400 hover:bg-green-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 disabled:cursor-not-allowed disabled:opacity-40"
-          className="h-10 flex-1 rounded-full border border-red-500 font-bold text-red-500 hover:bg-red-950/40 disabled:opacity-40"
+          className="h-10 flex-1 rounded-full border border-green-500/70 bg-green-500/10 font-semibold text-green-400 transition-colors hover:border-green-400 hover:bg-green-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 disabled:cursor-not-allowed disabled:opacity-40"
+          backClassName="rounded-full border border-red-500 font-bold text-red-500 hover:bg-red-950/40 disabled:opacity-40"
         />
       </div>
     </form>
