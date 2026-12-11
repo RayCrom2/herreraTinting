@@ -10,7 +10,6 @@ import {
   filmLabels,
   formatMinutes,
   formatProperNoun,
-  formatPhone,
   quoteTotalCents,
   formatMoney,
 } from "@/app/lib/quote";
@@ -106,7 +105,7 @@ async function BookAppointment({
     const { data: booking, error: bookingError } = await admin
       .from("bookings")
       .select(
-        "starts_at, ends_at, status, booking_links ( quote_links (quote_requests (first_name, last_name, phone, vehicle_year, vehicle_make, vehicle_model)))",
+        "starts_at, ends_at, status, booking_links ( quote_links (quote_requests (first_name, last_name, email, vehicle_year, vehicle_make, vehicle_model)))",
       )
       .eq("booking_link_id", link.id)
       .maybeSingle<{
@@ -118,7 +117,7 @@ async function BookAppointment({
             quote_requests: {
               first_name: string;
               last_name: string | null;
-              phone: string | null;
+              email: string | null;
               vehicle_year: number | null;
               vehicle_make: string | null;
               vehicle_model: string | null;
@@ -187,13 +186,8 @@ async function BookAppointment({
           <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm">
             <dt className="text-zinc-400">Customer:</dt>
             <dd className="font-medium">{customerName}</dd>
-            <dt className="text-zinc-400">Phone:</dt>
-            <a
-              href={`tel:+1${customer.phone}`}
-              className="text-red-400 hover:underline"
-            >
-              {formatPhone(customer.phone)}
-            </a>
+            <dt className="text-zinc-400">Email:</dt>
+            <dd className="break-all font-medium">{customer.email ?? "—"}</dd>
             <dt className="text-zinc-400">Vehicle:</dt>
             <dd className="font-medium">{vehicle}</dd>
             <dt className="text-zinc-400">Date</dt>

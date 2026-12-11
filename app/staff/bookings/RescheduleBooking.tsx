@@ -4,13 +4,10 @@ import { useActionState, useState, type CSSProperties } from "react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
 import { rescheduleBooking } from "@/app/actions/rescheduleBooking";
-import { formatPhone } from "@/app/lib/quote";
 import {
   minutesTo12HourTime,
   SHOP_CLOSE,
   SHOP_OPEN,
-  shopDayFormat,
-  shopTimeFormat,
   shopToday,
   toDateString,
   toShopTime,
@@ -18,6 +15,7 @@ import {
 import {
   conflictsWithBooking,
   initialRescheduleState,
+  RescheduleState,
 } from "@/app/lib/booking";
 import { jobStyle, dayKind, type ScheduleByDate } from "./calendar";
 import ConfirmButton from "@/app/components/ConfirmButton";
@@ -64,7 +62,7 @@ export default function RescheduleBooking({
   customer: {
     first_name: string;
     last_name: string | null;
-    phone: string | null;
+    email: string | null;
   };
   schedule: ScheduleByDate; // upcoming scheduled jobs by shop date, this one included
   closedDays: string[];
@@ -81,16 +79,20 @@ export default function RescheduleBooking({
   const [startMinutes, setStartMinutes] = useState<number | null>(
     current.minutes,
   );
+
+  async function formSubmit(
+    state: RescheduleState,
+    formData: FormData,
+  ): Promise<RescheduleState> {
+    const result = await rescheduleBooking(bookingId, state, formData);
+    if (result.status === "saved") setShowForm(false);
+    return result;
+  }
+
   const [state, formAction, isPending] = useActionState(
-    rescheduleBooking.bind(null, bookingId),
+    formSubmit,
     initialRescheduleState,
   );
-
-  const fullName = [customer.first_name, customer.last_name]
-    .filter(Boolean)
-    .join(" ");
-  const start = new Date(startsAt);
-  const end = new Date(endsAt);
 
   const endMinutes =
     startMinutes !== null ? startMinutes + durationMinutes : null;
@@ -127,13 +129,20 @@ export default function RescheduleBooking({
 
   if (!showForm) {
     return (
-      <button
-        type="button"
-        onClick={() => setShowForm(true)}
-        className="mt-5 h-10 w-full rounded-full border border-red-500 cursor-pointer font-bold text-red-500 hover:bg-red-950/40"
-      >
-        Reschedule
-      </button>
+      <div>
+        <button
+          type="button"
+          onClick={() => setShowForm(true)}
+          className="mt-5 h-10 w-full rounded-full border border-red-500 cursor-pointer font-bold text-red-500 hover:bg-red-950/40"
+        >
+          Reschedule
+        </button>
+        {state.status === "saved" && (
+          <p role="status" className="text-emerald-400 text-center pt-4">
+            {state.message}
+          </p>
+        )}
+      </div>
     );
   }
 
@@ -143,24 +152,6 @@ export default function RescheduleBooking({
       action={formAction}
       className="mt-5 space-y-4 border-t border-zinc-800 pt-4 text-sm"
     >
-      <div className="grid grid-cols-2 gap-x-6 gap-y-3">
-        <div>
-          <p className={heading}>Customer</p>
-          <p>{fullName}</p>
-        </div>
-        <div>
-          <p className={heading}>Phone</p>
-          <p>{customer.phone ? formatPhone(customer.phone) : "—"}</p>
-        </div>
-        <div className="col-span-2">
-          <p className={heading}>Currently</p>
-          <p>
-            {shopDayFormat.format(start)} · {shopTimeFormat.format(start)}–
-            {shopTimeFormat.format(end)}
-          </p>
-        </div>
-      </div>
-
       <div className="flex justify-center rounded-xl border border-zinc-800 bg-zinc-900/60 p-2">
         {/* Same days customers can book: from today on, no closed weekdays, no time off. */}{" "}
         <DayPicker
@@ -265,13 +256,8 @@ export default function RescheduleBooking({
         <input type="hidden" name="minutes" value={startMinutes} />
       )}
 
-      {state.status !== "idle" && (
-        <p
-          role={state.status === "error" ? "alert" : "status"}
-          className={
-            state.status === "error" ? "text-red-400" : "text-emerald-400"
-          }
-        >
+      {state.status === "error" && (
+        <p role="alert" className="text-red-400">
           {state.message}
         </p>
       )}

@@ -4,7 +4,7 @@ import { useState } from "react";
 const linkButtonClass =
   "rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500";
 
-export type Customer = { firstName: string; phone: string | null };
+export type Customer = { firstName: string; email: string | null };
 // Shown once after sending. The database keeps only the link's hash, so it can't be shown again.
 export default function CustomerLink({
   url,
@@ -35,14 +35,14 @@ export default function CustomerLink({
         className="mt-3 w-full rounded-lg border border-zinc-800 bg-black px-3 py-2 text-sm text-zinc-100"
       />
       <div className="mt-3 flex flex-wrap gap-2">
-        {customer.phone && (
-          // Opens the device's texting app with the message filled in. Reliable on phones;
-          // on computers it depends on what's installed, hence the copy buttons.
+        {customer.email && (
+          // Opens the device's mail app with the email filled in. Works wherever a mail
+          // app is set up; if none is, the copy buttons are the fallback.
           <a
-            href={`sms:+1${customer.phone}?&body=${encodeURIComponent(text)}`}
+            href={`mailto:${customer.email}?subject=${encodeURIComponent("Your Herrera Tinting quote")}&body=${encodeURIComponent(text)}`}
             className={linkButtonClass}
           >
-            Text customer
+            Email customer
           </a>
         )}
         <button
@@ -61,7 +61,8 @@ export default function CustomerLink({
         </button>
       </div>
       <p className="mt-2 text-xs text-zinc-400">
-        On a computer, use Copy message and paste it wherever you text from. The
+        If Email customer doesn&apos;t open a mail app, use Copy message and paste it
+        into your email. The
         full link isn&apos;t stored, so it can&apos;t be shown again after you
         leave this page.
       </p>

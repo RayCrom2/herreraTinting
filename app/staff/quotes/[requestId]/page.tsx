@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireStaff } from "../../../lib/dal";
 import {
-  formatPhone,
   shopDateFormat,
   sortByFilm,
   sortBySection,
@@ -50,7 +49,7 @@ async function QuoteRequestDetail({
         .from("quote_requests")
         .select(
           `
-          id, created_at, first_name, last_name, phone,
+          id, created_at, first_name, last_name, email,
           vehicle_type, vehicle_year, vehicle_make, vehicle_model, removal_request, old_tint_condition, comment, replied_at,
           quotes ( id, film_type, removal_price_cents, duration_minutes, staff_note, quote_items ( id, section, install, removal, install_price_cents ) ),
           quote_links ( status, booking_links ( status ) )
@@ -130,13 +129,18 @@ async function QuoteRequestDetail({
         </div>
 
         <p className="mt-2 text-zinc-300">
-          {request.first_name} {request.last_name} ·{" "}
-          <a
-            href={`tel:+1${request.phone}`}
-            className="text-red-400 hover:underline"
-          >
-            {formatPhone(request.phone)}
-          </a>
+          {request.first_name} {request.last_name}
+          {request.email && (
+            <>
+              {" · "}
+              <a
+                href={`mailto:${request.email}`}
+                className="break-all text-red-400 hover:underline"
+              >
+                {request.email}
+              </a>
+            </>
+          )}
         </p>
         <div>
           <div className="flex mt-1 relative h-12">
@@ -165,7 +169,7 @@ async function QuoteRequestDetail({
         locked={locked}
         customerResponded={customerResponded}
         customerScheduled={customerScheduled}
-        customer={{ firstName: request.first_name, phone: request.phone }}
+        customer={{ firstName: request.first_name, email: request.email }}
         vehicleType={vehicleType}
         prices={prices}
         currentCondition={request.old_tint_condition}

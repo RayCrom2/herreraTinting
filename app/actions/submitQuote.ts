@@ -12,7 +12,7 @@ interface errorChecks {
 const requiredFields: Record<string, errorChecks> = {
   firstName: {message: "Please enter your first name.", maxLength: 50},
   lastName: {message: "Please enter your last name.", maxLength: 100},
-  phone: {message: "Please enter your phone number."},
+  email: {message: "Please enter your email address.", maxLength: 254},
   vehicleType: {message: "Please select an option that best describes your vehicle type."},
   vehicleYear: {message: "Please enter your vehicle's year.", maxLength: 5, min: 1800, max: 2100},
   vehicleMake: {message: "Please enter your vehicle's make.", maxLength: 50},
@@ -85,13 +85,11 @@ export async function submitQuote(_prevState: FormState, formData: FormData): Pr
     errors["comment"] = "Please limit your response to 500 characters."
   }
 
-  // Keep only digits so "(707) 555-1234", "707.555.1234", "+1 707 555 1234" all normalize the same.
-  let phoneDigits = String(values.phone ?? "").replace(/\D/g, "");
-  if (phoneDigits.length === 11 && phoneDigits.startsWith("1")) {
-    phoneDigits = phoneDigits.slice(1);
-  }
-  if (!errors.phone && phoneDigits.length !== 10) {
-    errors.phone = "Please enter a 10-digit phone number.";
+  // Lowercase so "Ray@Gmail.com" and "ray@gmail.com" are stored the same (already trimmed above).
+  // Same loose shape as the check in schema.sql: something@something.something, no spaces.
+  const email = String(values.email ?? "").toLowerCase();
+  if (!errors.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    errors.email = "Please enter a valid email address, like name@example.com.";
   }
 
   if (Object.keys(errors).length > 0) {
@@ -102,7 +100,7 @@ export async function submitQuote(_prevState: FormState, formData: FormData): Pr
   const { error } = await supabase.rpc("submit_quote_request", {
     p_first_name: values.firstName,
     p_last_name: values.lastName,
-    p_phone: phoneDigits,
+    p_email: email,
     p_vehicle_type: vehicleType,
     p_vehicle_year: Number(values.vehicleYear),
     p_vehicle_make: values.vehicleMake,

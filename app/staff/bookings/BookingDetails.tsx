@@ -3,7 +3,6 @@ import {
   filmLabels,
   formatMinutes,
   formatMoney,
-  formatPhone,
   formatProperNoun,
   sectionLabels,
   sortBySection,
@@ -113,13 +112,13 @@ export default function BookingDetails({
                 </p>
               </div>
               <div>
-                <p className={heading}>Phone</p>
-                {request.phone ? (
+                <p className={heading}>Email</p>
+                {request.email ? (
                   <a
-                    href={`tel:+1${request.phone}`}
-                    className="text-red-400 hover:underline"
+                    href={`mailto:${request.email}`}
+                    className="break-all text-red-400 hover:underline"
                   >
-                    {formatPhone(request.phone)}
+                    {request.email}
                   </a>
                 ) : (
                   <p className="text-zinc-500">—</p>
@@ -239,7 +238,7 @@ export default function BookingDetails({
               customer={{
                 first_name: request.first_name,
                 last_name: request.last_name,
-                phone: request.phone,
+                email: request.email,
               }}
               schedule={schedule}
               closedDays={closedDays}

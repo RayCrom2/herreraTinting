@@ -19,7 +19,10 @@ create table quote_requests (
 
   first_name      text not null check (char_length(first_name) <= 50),
   last_name       text check (char_length(last_name) <= 100),   -- nullable for Instagram/phone leads
-  phone           text check (phone ~ '^\d{10}$'),              -- 10 US digits, normalized by submitQuote
+  email           text check (                                  -- trimmed + lowercased by submitQuote
+                    char_length(email) <= 254
+                    and email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'          -- loose shape check; real proof is a sent email
+                  ),
 
   vehicle_type    text check (vehicle_type in ('coupe', 'sedan', 'suv', 'extcab', 'truck2', 'truck4')),
   vehicle_year    int  check (vehicle_year between 1800 and 2100),
@@ -103,7 +106,7 @@ create or replace function public.submit_quote_request(
   -- Parameters. Prefix them (p_) so they never clash with column names.
   p_first_name     text,
   p_last_name      text,
-  p_phone          text,     -- already normalized to 10 digits in submitQuote
+  p_email          text,     -- already trimmed + lowercased in submitQuote
   p_vehicle_type   text,
   p_vehicle_year   int,
   p_vehicle_make   text,
@@ -138,8 +141,8 @@ begin
 
 
 
-  insert into public.quote_requests (first_name, last_name, phone, vehicle_type, vehicle_year, vehicle_make, vehicle_model, removal_request, old_tint_condition, source, comment)
-  values (p_first_name, p_last_name, p_phone, p_vehicle_type, p_vehicle_year, p_vehicle_make, p_vehicle_model, p_removal_request, nullif(p_old_tint_condition, '{}'), p_source, p_comment)
+  insert into public.quote_requests (first_name, last_name, email, vehicle_type, vehicle_year, vehicle_make, vehicle_model, removal_request, old_tint_condition, source, comment)
+  values (p_first_name, p_last_name, p_email, p_vehicle_type, p_vehicle_year, p_vehicle_make, p_vehicle_model, p_removal_request, nullif(p_old_tint_condition, '{}'), p_source, p_comment)
   returning id into v_request_id;
 
   v_films := case when p_film is null then array[null::text]   -- removal only

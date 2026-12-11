@@ -60,14 +60,13 @@ export function SheetProvider({
           </p>
           <h4 className="pt-2 font-semibold text-fg">Information</h4>
           <p>
-            We may collect and store your email address and phone number only to
-            contact you and share updates or promotions related to Herrera
+            We may collect and store your email address only to contact you and share updates or promotions related to Herrera
             Tinting. We do not sell or share your information with third parties
             for marketing or any other purpose.
           </p>
           <p>
             You can opt out at any time. To stop receiving updates or
-            promotions, text &quot;opt out&quot; to our number.
+            promotions, reply &quot;opt out&quot; to any of our emails.
           </p>
           <h4 className="pt-2 font-semibold text-fg">Contact Us</h4>
           <p>

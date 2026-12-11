@@ -317,7 +317,7 @@ export default function QuoteForm() {
         <p className="text-[19px] font-semibold">
           Thanks! Your quote request was sent.
         </p>
-        <p className="mt-1 text-[15px]">We&apos;ll text you shortly.</p>
+        <p className="mt-1 text-[15px]">We&apos;ll email you shortly.</p>
       </div>
     );
   }
@@ -356,18 +356,22 @@ export default function QuoteForm() {
       </div>
 
       <div>
-        <label htmlFor="phone" className={labelClass}>
-          Phone Number <span className={requiredMark}>*</span>
+        <label htmlFor="email" className={labelClass}>
+          Email <span className={requiredMark}>*</span>
         </label>
         <input
-          id="phone"
-          name="phone"
-          type="tel"
-          autoComplete="tel"
-          defaultValue={values.phone}
+          id="email"
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={254}
+          defaultValue={values.email}
           className={inputClass}
         />
-        <FieldError message={errors.phone} />
+        <FieldError message={errors.email} />
       </div>
 
       {/* Mobile: Type & Year side by side, then Make & Model. */}
@@ -582,8 +586,8 @@ export default function QuoteForm() {
           />
           <span>
             I agree to the terms &amp; conditions provided by the company. By
-            providing my phone number, I agree to receive text messages from the
-            business.
+            providing my email address, I agree to receive emails from the
+            business about my quote and appointment.
           </span>
         </label>
         <FieldError message={errors.terms} />

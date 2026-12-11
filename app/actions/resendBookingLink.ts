@@ -35,5 +35,5 @@ export async function resendBookingLink(requestId: string, _prevState: SendState
 
     refresh();
     // This is the only time the full link exists; the database keeps just its hash.
-    return { status: "sent", message: "New booking link created; the old one no longer works. Copy it and text it to the customer.", url: bookingLinkUrl(token) };
+    return { status: "sent", message: "New booking link created; the old one no longer works. Copy it and email it to the customer.", url: bookingLinkUrl(token) };
 }
