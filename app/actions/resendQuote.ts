@@ -35,5 +35,5 @@ export async function resendQuote(requestId: string, _prevState: SendState): Pro
 
     refresh();
     // This is the only time the full link exists; the database keeps just its hash.
-    return { status: "sent", message: "New link created; the old one no longer works. Copy it and text it to the customer.", url: quoteLinkUrl(token) };
+    return { status: "sent", message: "New link created; the old one no longer works. Copy it and email it to the customer.", url: quoteLinkUrl(token) };
 }

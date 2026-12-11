@@ -7,7 +7,7 @@ Decisions that are only safe under current assumptions. Revisit before changing 
 These are safe **only because public sign-ups are disabled** in Supabase (Authentication → Sign In / Providers → "Allow new users to sign up" is off) and every account is created by hand in the dashboard.
 
 - `requireStaff()` in `app/lib/dal.ts` lets in any user with a valid session. It doesn't check a staff list or role.
-- The RLS policies on `quote_requests`, `quotes` and `quote_items` are `to authenticated using (true)`. Any logged-in user can read every customer's name, phone and car, and edit quotes.
+- The RLS policies on `quote_requests`, `quotes` and `quote_items` are `to authenticated using (true)`. Any logged-in user can read every customer's name, email and car, and edit quotes.
 
 **Before any of these, add a real staff check first:**
 
@@ -29,7 +29,7 @@ To add the staff check:
 
 - **Lookup uses the secret key.** The page reads with the admin client, so RLS doesn't protect it. The page's own query is the only boundary.
   - Select only what the customer may see: first name, car, each quote's `total_cost_cents` / `duration_minutes`, and each item's `section` / `install_price_cents` / `removal_price_cents` (for the itemized breakdown).
-  - Never select phone, last name or `staff_note`.
+  - Never select email, last name or `staff_note`.
   - Every new field on this page widens what a leaked link exposes.
 - **Only the token's SHA-256 hash is stored** (`quote_links.token_hash`, with a format check). The real token exists only in the link itself: the message sent to the customer, their browser history, clipboards, and server request logs.
 - **Links expire after 14 days.** Staff revoke one by setting `status = 'revoked'`.

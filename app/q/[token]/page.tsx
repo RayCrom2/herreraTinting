@@ -93,7 +93,7 @@ async function CustomerQuote({
 
       {link.status === "accepted" && (
         <p className="mt-6 rounded-lg border border-emerald-700 bg-emerald-950/40 px-4 py-3 text-emerald-300">
-          Thanks! We&apos;ll text you shortly to schedule your appointment.
+          Thanks! We&apos;ll email you shortly to schedule your appointment.
         </p>
       )}
 

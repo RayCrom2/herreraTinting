@@ -5,7 +5,6 @@ import type { Request } from "@/app/lib/quote";
 import {
   filmLabels,
   sortSections,
-  formatPhone,
   formatProperNoun,
   shopDateFormat,
   sectionLabels,
@@ -39,13 +38,13 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
           return false;
         });
 
-  // Match the search against name, phone, and vehicle, ignoring case.
+  // Match the search against name, email, and vehicle, ignoring case.
   const query = search.trim().toLowerCase();
   const filtered = byStatus.filter((r) =>
     [
       r.first_name,
       r.last_name,
-      r.phone,
+      r.email,
       r.vehicle_type,
       r.vehicle_year,
       r.vehicle_make,
@@ -70,7 +69,7 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name, phone, vehicle…"
+          placeholder="Search name, email, vehicle…"
           className="w-full md:mr-auto md:w-72 rounded border border-zinc-700 bg-transparent px-3 py-2 text-sm placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none"
         />
         <button
@@ -144,10 +143,12 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
                   <span className="font-semibold">
                     {r.first_name} {r.last_name}
                   </span>
-                  <span className="text-sm text-zinc-400">
-                    {" "}
-                    · {formatPhone(r.phone)}
-                  </span>
+                  {r.email && (
+                    <span className="wrap-break-word text-sm text-zinc-400">
+                      {" "}
+                      · <span className="text-red-400">{r.email}</span>
+                    </span>
+                  )}
                 </p>
                 <p className="text-sm text-zinc-300">
                   {r.vehicle_year} {formatProperNoun(r.vehicle_make)}{" "}

@@ -113,7 +113,7 @@ function DisplayBooking({
   const request = quote?.quote_requests;
 
   // "C2 Carbon + removal", "C2 Carbon", or "Tint removal" for a removal-only job.
-  // Windows, phone, old tint and notes live in BookingDetails, one click away.
+  // Windows, email, old tint and notes live in BookingDetails, one click away.
   const removal = quote?.quote_items.some((q) => q.removal) ?? false;
   const label = quote?.film_type
     ? `${filmLabels[quote.film_type] ?? quote.film_type}${removal ? " + removal" : ""}`

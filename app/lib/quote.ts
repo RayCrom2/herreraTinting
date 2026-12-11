@@ -90,11 +90,6 @@ export function formatMinutes(total: number) {
   return `${hours} hours ${minutes} minutes`;
 }
 
-export function formatPhone(digits: string | null) {
-  if (!digits || digits.length !== 10) return digits ?? "";
-  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-}
-
 export function formatProperNoun(s: string) {
   if (!s) return;
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -145,7 +140,7 @@ export type Request = {
  created_at: string,
  first_name: string,
  last_name: string,
- phone: string,
+ email: string | null,
  vehicle_type: string | null,
  vehicle_year: string,
  vehicle_make: string,

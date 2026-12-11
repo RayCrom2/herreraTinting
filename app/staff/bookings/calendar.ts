@@ -22,7 +22,7 @@ export type StaffBooking = {
           id: string; // for the /staff/quotes/[requestId] link
           first_name: string;
           last_name: string | null; // null for Instagram/phone leads
-          phone: string | null;
+          email: string | null;
           old_tint_condition: string[] | null;
           comment: string | null;
         };
@@ -54,7 +54,7 @@ export type BookingDetail = {
         quote_requests: {
           first_name: string;
           last_name: string | null;
-          phone: string | null;
+          email: string | null;
           vehicle_year: string;
           vehicle_make: string;
           vehicle_model: string;
