@@ -22,8 +22,8 @@ export default function CancelBooking({ token }: { token: string }) {
         backLabel="Keep it"
         isPending={isPending}
         // Neutral "Keep it", so only the destructive "Yes, cancel it" is red.
-        backClassName="w-full rounded-full border border-zinc-600 bg-zinc-800 px-5 py-3 font-semibold text-zinc-100 transition-colors hover:border-zinc-400 hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-300 disabled:cursor-not-allowed disabled:opacity-40"
-        className="rounded-lg border border-red-500 px-4 py-2 font-semibold text-red-400 transition-colors hover:bg-red-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+        backClassName="rounded-xl border border-zinc-600 bg-zinc-800 px-5 py-3 font-semibold text-zinc-100 transition-colors hover:border-zinc-400 hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-300 disabled:cursor-not-allowed disabled:opacity-40"
+        className="w-full rounded-full border border-red-500 px-4 py-2 font-semibold text-red-400 transition-colors hover:bg-red-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
       />
       {state.message && (
         <p role="alert" className="text-sm text-red-400">

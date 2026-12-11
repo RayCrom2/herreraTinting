@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import Image from "next/image";
 import { isLinkExpired, TOKEN, hashToken } from "../../lib/quoteLinks";
 import DatePicker from "./DatePicker";
 import { supabase as admin } from "@/app/lib/supabase/admin";
@@ -10,6 +11,8 @@ import {
   formatMinutes,
   formatProperNoun,
   formatPhone,
+  quoteTotalCents,
+  formatMoney,
 } from "@/app/lib/quote";
 import {
   earliestBookableDate,
@@ -62,6 +65,10 @@ type BookingLink = {
     accepted_quote: {
       film_type: string | null; // null for removal-only jobs
       duration_minutes: number | null;
+      removal_price_cents: number | null;
+      quote_items: {
+        install_price_cents: number | null;
+      }[];
     } | null;
   };
 };
@@ -81,7 +88,7 @@ async function BookAppointment({
       id, status, expires_at,
       quote_links (
         quote_requests (vehicle_year, vehicle_make, vehicle_model),
-        accepted_quote:quotes!quote_links_accepted_quote_fkey (film_type, duration_minutes)
+        accepted_quote:quotes!quote_links_accepted_quote_fkey (film_type, duration_minutes, removal_price_cents, quote_items( install_price_cents ))
       )
       `,
     )
@@ -144,6 +151,15 @@ async function BookAppointment({
     ]
       .filter(Boolean)
       .join(" ");
+    const quote = link.quote_links.accepted_quote;
+    const filmType = quote?.film_type ?? "Removal";
+    const totalPrice = quote
+      ? quoteTotalCents({
+          removal_price_cents: quote.removal_price_cents,
+          quote_items: quote.quote_items,
+        })
+      : null;
+    const paymentHref = `${process.env.SITE_URL}payment`;
 
     if (booking?.status === "cancelled") {
       return (
@@ -182,13 +198,27 @@ async function BookAppointment({
 
     return (
       <>
-        <h1 className="mt-3 text-2xl font-bold">
-          {booking.status === "scheduled"
-            ? "You're booked"
-            : booking.status === "in_progress"
-              ? "We're working on your car"
-              : "Thanks for coming in"}
-        </h1>
+        <div className="flex pt-4 gap-2">
+          <Image
+            src="/images/logo.webp"
+            alt=""
+            width={80}
+            height={80}
+            preload
+            className="size-20 rounded-[26px] object-cover shadow-[0_0_0_1px_var(--color-chrome)] right-0"
+          />
+          <h1 className="my-auto mr-auto text-2xl font-bold">
+            {customerName},{" "}
+            <span className="block md:inline">
+              {booking.status === "scheduled"
+                ? `you're booked!`
+                : booking.status === "in_progress"
+                  ? "we're working on your car"
+                  : "thanks for coming in!"}
+            </span>
+          </h1>
+        </div>
+
         <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm">
           <dt className="text-zinc-400">Date</dt>
           <dd className="font-medium">
@@ -202,11 +232,43 @@ async function BookAppointment({
           <dd className="font-medium">
             {shopTimeFormat.format(new Date(booking.ends_at))}
           </dd>
+          <dt className="text-zinc-400">Vehicle</dt>
+          <dd className="font-medium">{vehicle}</dd>
+          <dt className="text-zinc-400">Film Type</dt>
+          <dd className="font-medium">{filmLabels[filmType]}</dd>
+          <dt className="text-zinc-400">Total:</dt>
+          <dd className="font-medium">{formatMoney(totalPrice ?? 0)}</dd>
         </dl>
         {booking.status === "scheduled" && (
           <>
             <p className="mt-4 text-zinc-400">
-              Text us if you need to change it.
+              If you have any questions or need to reschedule, feel free to call
+              or text us at{" "}
+              <a
+                href="tel:+17075089273"
+                className="text-red-400 underline hover:text-red-300"
+              >
+                707-508-9273
+              </a>{" "}
+              or DM us on{" "}
+              <a
+                href="https://www.instagram.com/herreratinting/"
+                className="text-red-400 underline hover:text-red-300"
+              >
+                Instagram
+              </a>{" "}
+              . We look forward to enhancing your driving experience with our
+              window tinting services. <br />
+              <br />
+              Payments can be made in cash or in any of the ways listed{" "}
+              <a
+                href={paymentHref}
+                className="text-green-500 underline hover:text-green-400"
+              >
+                here
+              </a>{" "}
+              <br /> <br />
+              Best regards, Herreratinting
             </p>
             <CancelBooking token={token} />
           </>
@@ -248,7 +310,9 @@ async function BookAppointment({
   if (bookingsInUTCError)
     throw new Error(`Failed to load bookings: ${bookingsInUTCError.message}`);
   if (closedResult.error)
-    throw new Error(`Failed to load closed days: ${closedResult.error.message}`);
+    throw new Error(
+      `Failed to load closed days: ${closedResult.error.message}`,
+    );
 
   // A plain array: DatePicker is a client component, so props must be serializable (no Set).
   const closedDays = (closedResult.data ?? []).map((row) => row.date);
