@@ -69,7 +69,7 @@ function DayHeader({
   detailed: boolean;
   isToday: boolean;
 }) {
-  const [year, month, day] = date.split("-");
+  const [, month, day] = date.split("-");
   const d = utcDate(date);
   const dayHref = viewHref("Day", date);
   return (
