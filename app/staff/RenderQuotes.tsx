@@ -14,13 +14,14 @@ import { useState } from "react";
 export default function RenderQuote({ requests }: { requests: Request[] }) {
   const filterOptions: string[] = [
     "all",
-    "open",
+    "open (verified)",
+    "open (not verified)",
     "sent",
     // "accepted",
     // "expired",
     // "declined",
   ];
-  const [selectedOption, setSelectedOption] = useState("open");
+  const [selectedOption, setSelectedOption] = useState("open (verified)");
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [isNonDescendingOrder, setIsNonDescendingOrder] =
     useState<boolean>(true);
@@ -30,10 +31,12 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
     selectedOption === "all"
       ? requests
       : requests.filter((r) => {
-          if (selectedOption.toLowerCase() === "open") {
-            return r.replied_at === null;
+          if (selectedOption.toLowerCase() === "open (verified)") {
+            return r.replied_at === null && r.confirmed_at !== null;
           } else if (selectedOption.toLowerCase() === "sent") {
-            return r.replied_at !== null;
+            return r.replied_at !== null && r.confirmed_at !== null;
+          } else if (selectedOption.toLowerCase() === "open (not verified)") {
+            return r.replied_at === null && r.confirmed_at === null;
           }
           return false;
         });
@@ -81,18 +84,21 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
         </button>
 
         {/* Filter dropdown: shows the current filter, click to pick another */}
-        <div className="relative md:w-1/16">
+        {/* Sized by its label (no fixed width), and labels never wrap, so the box stays one line tall. */}
+        <div className="relative">
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
-            className="flex w-full ml-auto items-center justify-between rounded cursor-pointer border border-zinc-700 px-2 py-2 text-sm capitalize hover:bg-zinc-800"
+            className="flex w-full ml-auto items-center justify-between whitespace-nowrap rounded cursor-pointer border border-zinc-700 px-2 py-2 text-sm capitalize hover:bg-zinc-800"
           >
             {selectedOption}
             <span className="text-zinc-400 pl-1">{isOpen ? "▲" : "▼"}</span>
           </button>
 
           {isOpen && (
-            <ul className="absolute z-10 mt-1 w-full rounded border border-zinc-700 bg-zinc-900 text-sm">
+            // w-max: as wide as the longest option (at least the button's width); right-0 opens
+            // it leftwards, since the dropdown sits at the right edge and would run off screen.
+            <ul className="absolute right-0 z-10 mt-1 w-max min-w-full rounded border border-zinc-700 bg-zinc-900 text-sm">
               {filterOptions.map((option) => (
                 <li key={option}>
                   <button
@@ -101,7 +107,7 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
                       setSelectedOption(option);
                       setIsOpen(false);
                     }}
-                    className={`w-full px-3 py-2 text-left capitalize cursor-pointer hover:bg-zinc-800 ${
+                    className={`w-full px-3 py-2 text-left capitalize cursor-pointer hover:bg-zinc-800 whitespace-nowrap ${
                       selectedOption === option ? "text-red-500" : ""
                     }`}
                   >

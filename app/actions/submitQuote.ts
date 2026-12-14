@@ -1,6 +1,9 @@
 "use server";
 import { FormState } from "../lib/quote";
 import { supabase } from "../lib/supabase/admin";
+import { sendEmail } from "./email";
+import { randomInt } from "node:crypto";
+import { hashToken } from "../lib/quoteLinks";
 
 interface errorChecks {
     message: string,
@@ -96,8 +99,10 @@ export async function submitQuote(_prevState: FormState, formData: FormData): Pr
     return { success: false, errors, values };
   }
 
+  const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+
     // Keys must match the SQL parameter names exactly; extra form keys never reach the database.
-  const { error } = await supabase.rpc("submit_quote_request", {
+  const { data: requestId, error } = await supabase.rpc("submit_quote_request", {
     p_first_name: values.firstName,
     p_last_name: values.lastName,
     p_email: email,
@@ -111,13 +116,28 @@ export async function submitQuote(_prevState: FormState, formData: FormData): Pr
     p_removal_request: removalRequest,
     p_removal_windows: values.removalWindows,
     p_old_tint_condition: removalRequest === "yes" ? values.oldTintCondition : null,
+    p_code_hash: hashToken(code),
     p_comment: values.comment || null,
   });
 
   if (error) {
     console.error("Failed to save quote request:", error);
-    return { success: false, errors: { form: "Something went wrong, please try again." }, values };
+    return { success: false, errors: { form: "Something went wrong, please try again." }, values};
+  }
+  const recipientName = String(values.firstName);
+  const sent = await sendEmail({ recipient: email, recipientName, keyType: "verify", code, });
+
+  // The request is already saved, so this is still success: sending the form again would
+  // create a second request. The customer gets the code by resending it instead.
+  if (!sent) {
+    return {
+      success: true,
+      errors: { email_verification: "We saved your request, but couldn't send your verification code. Please resend the email." },
+      values: { email },
+      requestId,
+    };
   }
 
-  return { success: true, errors: {}, values: {} };
+  // Only the email comes back: the code step shows where the code went, so a typo is easy to spot.
+  return { success: true, errors: {}, values: { email }, requestId };
 }
