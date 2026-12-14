@@ -2,9 +2,18 @@ export type FormState = {
   success: boolean;
   errors: Record<string, string>;
   values: Record<string, string | string[]>;
+  requestId?: string;
 };
 
-export const initialState: FormState = { success: false, errors: {}, values: {} };
+export const initialState: FormState = { success: false, errors: {}, values: {}};
+
+// Result of verifyEmail, the 6-digit code step after the quote form.
+export type VerifyState = {
+  status: "idle" | "verified" | "error";
+  message: string;
+};
+
+export const initialVerifyState: VerifyState = { status: "idle", message: "" };
 
 export type PricingState = {
   status: "idle" | "saved" | "error";

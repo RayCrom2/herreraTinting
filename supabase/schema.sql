@@ -1,16 +1,19 @@
 -- Quote schema v2: quote_requests > quotes > quote_items
 --
 -- WARNING: this is a fresh start. It DROPS quote_requests, quotes, quote_items, bookings,
--- prices and the link tables (if they exist) and everything in them, including the price list.
+-- prices, closed_days, email_verification and the link tables (if they exist) and everything in them, including the price list.
 -- Only run it while the data is test data.
 
-drop table if exists booking_links  cascade;
-drop table if exists quote_links    cascade;
-drop table if exists bookings       cascade;
-drop table if exists quote_items    cascade;
-drop table if exists quotes         cascade;
-drop table if exists quote_requests cascade;
-drop table if exists prices         cascade;
+drop table if exists booking_links        cascade;
+drop table if exists quote_links          cascade;
+drop table if exists bookings             cascade;
+drop table if exists quote_items          cascade;
+drop table if exists quotes               cascade;
+drop table if exists quote_requests       cascade;
+drop table if exists prices               cascade;
+drop table if exists closed_days          cascade;
+drop table if exists email_verification   cascade;
+
 
 -- 1. The customer's request: who they are, their car, their comment
 create table quote_requests (
@@ -40,7 +43,7 @@ create table quote_requests (
                   check (source in ('website', 'instagram', 'phone', 'text', 'other')),
 
   comment         text check (char_length(comment) <= 500),
-
+  confirmed_at    timestamptz,                   -- null until client confirms email
   replied_at      timestamptz,                   -- null until staff send the quote(s); lock quotes once set
   check (old_tint_condition is null or removal_request = 'yes')
 );
@@ -99,7 +102,7 @@ grant select, insert, update, delete on public.quote_requests to service_role;
 grant select, insert, update, delete on public.quotes         to service_role;
 grant select, insert, update, delete on public.quote_items    to service_role;
 
-drop function if exists public.submit_quote_request(text, text, text, text, int, text, text, text, text, text[], text, text[], text[], text);
+drop function if exists public.submit_quote_request(text, text, text, text, int, text, text, text, text, text[], text, text[], text[], text, text);
 -- 5. Called by app/actions/submitQuote.ts. Creates the request, one quote per film,
 --    and one item per window in a single transaction; any failure rolls back all of it.
 create or replace function public.submit_quote_request(
@@ -117,6 +120,7 @@ create or replace function public.submit_quote_request(
   p_removal_request text,     -- 'yes' | 'no' | 'not-sure'
   p_removal_windows text[],   -- e.g. {'front-sides','sunroof'}
   p_old_tint_condition text[], -- e.g {'bubbly', 'blurry_hazy'}
+  p_code_hash text,
   p_comment        text default null   -- optional, so it goes last
 )
 returns uuid                    -- the new quote_requests.id
@@ -145,6 +149,9 @@ begin
   values (p_first_name, p_last_name, p_email, p_vehicle_type, p_vehicle_year, p_vehicle_make, p_vehicle_model, p_removal_request, nullif(p_old_tint_condition, '{}'), p_source, p_comment)
   returning id into v_request_id;
 
+  insert into public.email_verification (request_id, code_hash)
+  values (v_request_id, p_code_hash);
+
   v_films := case when p_film is null then array[null::text]   -- removal only
              when p_film = 'both' then array['c2-carbon', 'pronano-ceramic']
              else array[p_film] end;
@@ -162,14 +169,15 @@ begin
 
   end loop;
 
+
   return v_request_id;
 end;
 $$;
 
 -- Only server code should call it
-revoke execute on function public.submit_quote_request(text, text, text, text, int, text, text, text, text, text[], text, text[], text[], text)
+revoke execute on function public.submit_quote_request(text, text, text, text, int, text, text, text, text, text[], text, text[], text[], text, text)
   from public, anon, authenticated;
-grant execute on function public.submit_quote_request(text, text, text, text, int, text, text, text, text, text[], text, text[], text[], text)
+grant execute on function public.submit_quote_request(text, text, text, text, int, text, text, text, text, text[], text, text[], text[], text, text)
   to service_role;
 
 -- 6. Staff access: logged-in staff (the authenticated role) via app/lib/dal.ts.
@@ -654,3 +662,51 @@ $$;
 
 revoke execute on function public.close_day(date[]) from public, anon;
 grant execute on function public.close_day(date[]) to authenticated;
+
+-- 19. Email verification 
+create table email_verification (
+  request_id         uuid primary key references quote_requests(id) on delete cascade,
+  code_hash          text not null
+                     check (code_hash ~ '^[0-9a-f]{64}$'),   -- hex sha256; rejects a raw token by mistake
+  attempts           int not null default 0 check (attempts >= 0 and attempts <= 5),  
+  codes_sent         int not null default 1 check (codes_sent >= 1 and codes_sent <= 5),
+  last_sent_at       timestamptz not null default now()
+);
+
+alter table email_verification enable row level security;
+
+grant select, insert, update, delete on public.email_verification to service_role;
+
+drop function if exists public.confirm_email(uuid);
+
+-- 20. Set confirmed_at and delete quote_requests' row in email_verification
+create or replace function public.confirm_email(
+  p_request_id  uuid
+)
+returns void             
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  update public.quote_requests
+  set confirmed_at = now()
+  where id = p_request_id;
+
+  -- No row updated: the request doesn't exist. Without this, void would look like success.
+  if not found then
+    raise exception 'Quote request % not found', p_request_id
+      using errcode = 'no_data_found';
+  end if;
+
+  delete from public.email_verification
+  where request_id = p_request_id;
+
+end;
+$$;
+
+-- Only server code should call it
+revoke execute on function public.confirm_email(uuid)
+  from public, anon, authenticated;
+grant execute on function public.confirm_email(uuid)
+  to service_role;

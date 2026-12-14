@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import {
   initialState,
+  initialVerifyState,
   vehicleTypes,
   oldTintConditions,
   sectionOnlyFilm,
   filmLabels,
 } from "../lib/quote";
 import { submitQuote } from "../actions/submitQuote";
+import { verifyEmail } from "../actions/verifyEmail";
 
 const filmOptions = [
   {
@@ -303,6 +305,116 @@ const optionTitleClass = "text-[14px] leading-[1.25] font-semibold";
 const optionTextClass = "text-[12px] leading-[1.3] text-muted";
 const checkboxClass = "size-5 shrink-0 accent-brand";
 
+const CODE_LENGTH = 6;
+
+// Six one-digit boxes that act as one field: typing moves to the next box, Backspace on an
+// empty box moves back, and a pasted or autofilled code spreads across all of them.
+// The digits are posted together as one hidden "code" field.
+function CodeBoxes() {
+  const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(""));
+  const boxes = useRef<(HTMLInputElement | null)[]>([]);
+
+  // Write digits into the boxes from `start` on, then focus the box after the last one written.
+  function fillFrom(start: number, text: string) {
+    const incoming = text.replace(/\D/g, "").slice(0, CODE_LENGTH - start).split("");
+    if (incoming.length === 0) return;
+    setDigits((prev) => {
+      const next = [...prev];
+      incoming.forEach((d, i) => (next[start + i] = d));
+      return next;
+    });
+    boxes.current[Math.min(start + incoming.length, CODE_LENGTH - 1)]?.focus();
+  }
+
+  function handleChange(i: number, value: string) {
+    if (value === "") {
+      // Cleared by Backspace/Delete: empty this box and stay on it.
+      setDigits((prev) => prev.map((d, j) => (j === i ? "" : d)));
+      return;
+    }
+    // One character is a keypress. More is a paste or the phone's code autofill; a whole
+    // code starts at the first box even if it landed in another one.
+    const isWholeCode = value.replace(/\D/g, "").length >= CODE_LENGTH;
+    fillFrom(isWholeCode ? 0 : i, value);
+  }
+
+  function handleKeyDown(i: number, e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Backspace" && digits[i] === "" && i > 0) {
+      // Already empty: step back and clear the previous box, so holding Backspace walks left.
+      e.preventDefault();
+      setDigits((prev) => prev.map((d, j) => (j === i - 1 ? "" : d)));
+      boxes.current[i - 1]?.focus();
+    } else if (e.key === "ArrowLeft" && i > 0) {
+      e.preventDefault();
+      boxes.current[i - 1]?.focus();
+    } else if (e.key === "ArrowRight" && i < CODE_LENGTH - 1) {
+      e.preventDefault();
+      boxes.current[i + 1]?.focus();
+    }
+  }
+
+  return (
+    <>
+      <input type="hidden" name="code" value={digits.join("")} />
+      <div role="group" aria-labelledby="code-label" className="grid grid-cols-6 gap-2">
+        {digits.map((digit, i) => (
+          <input
+            key={i}
+            ref={(el) => {
+              boxes.current[i] = el;
+            }}
+            type="text"
+            inputMode="numeric" // number keypad on phones, without type="number"'s spinners
+            // Only the first box offers the code from the email (iOS/Android); handleChange spreads it.
+            autoComplete={i === 0 ? "one-time-code" : "off"}
+            aria-label={`Digit ${i + 1} of ${CODE_LENGTH}`}
+            value={digit}
+            onChange={(e) => handleChange(i, e.target.value)}
+            onKeyDown={(e) => handleKeyDown(i, e)}
+            // Select on focus, so typing into a filled box replaces its digit instead of adding one.
+            onFocus={(e) => e.target.select()}
+            className={`${inputClass} px-0 text-center text-[22px] font-semibold`}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
+
+// The code step, shown inside the green box once the request is saved and the code emailed.
+function VerifyCode({ requestId }: { requestId: string }) {
+  const [state, formAction, isPending] = useActionState(
+    verifyEmail,
+    initialVerifyState,
+  );
+
+  if (state.status === "verified") {
+    return (
+      <p className="mt-4 text-[15px] font-semibold">
+        Email confirmed. We&apos;ll be in touch with your quote soon.
+      </p>
+    );
+  }
+
+  return (
+    <form action={formAction} noValidate className="mx-auto mt-4 max-w-xs text-left">
+      <input type="hidden" name="requestId" value={requestId} />
+      <p id="code-label" className={labelClass}>
+        6-digit code
+      </p>
+      <CodeBoxes />
+      <button
+        type="submit"
+        disabled={isPending}
+        className="mt-3 min-h-[50px] w-full cursor-pointer rounded-full bg-brand px-6 text-[17px] text-white transition-colors hover:bg-brand-dk disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {isPending ? "Checking..." : "Verify"}
+      </button>
+      {state.status === "error" && <FieldError message={state.message} />}
+    </form>
+  );
+}
+
 export default function QuoteForm() {
   const [state, formAction, isPending] = useActionState(
     submitQuote,
@@ -314,10 +426,26 @@ export default function QuoteForm() {
     return (
       // The site's green success message (styles.css .form-msg).
       <div className="rounded-xl border border-[rgb(34_197_94/0.35)] bg-[rgb(34_197_94/0.12)] p-6 text-center text-[#86efac]">
-        <p className="text-[19px] font-semibold">
-          Thanks! Your quote request was sent.
-        </p>
-        <p className="mt-1 text-[15px]">We&apos;ll email you shortly.</p>
+        {/* errors.email_verification is set by submitQuote when the code email didn't go out,
+            so there's nothing to check for yet. */}
+        {errors.email_verification ? (
+          <>
+            <p className="text-[19px] font-semibold">
+              Your quote request was saved.
+            </p>
+            <FieldError message={errors.email_verification} />
+          </>
+        ) : (
+          <>
+            <p className="text-[19px] font-semibold">Check your email</p>
+            <p className="mt-1 text-[15px]">
+              We sent a 6-digit code to{" "}
+              <span className="font-semibold break-all">{values.email}</span>.
+              Enter it below to complete your quote request.
+            </p>
+            {state.requestId && <VerifyCode requestId={state.requestId} />}
+          </>
+        )}
       </div>
     );
   }
