@@ -156,6 +156,7 @@ export type Request = {
  vehicle_model: string,
  removal_request: string,
  replied_at?: string,
+ confirmed_at?: string,
  quotes: {
  film_type: string | null,
  quote_items: {

@@ -2,6 +2,7 @@
 import type { VerifyState } from "../lib/quote";
 import { hashToken, UUID } from "../lib/quoteLinks";
 import { supabase } from "../lib/supabase/admin";
+import { sendEmail } from "./email";
 
 // Checks the 6-digit code from the verify email. Called by the code step in QuoteForm.
 export async function verifyEmail(
@@ -21,9 +22,17 @@ export async function verifyEmail(
 
   const {data, error} = await supabase
   .from("email_verification")
-  .select("code_hash, attempts, last_sent_at")
+  // quote_requests(...) follows request_id to the request, for the "verified" email below.
+  .select("code_hash, attempts, last_sent_at, quote_requests (email, first_name)")
   .eq("request_id", requestId)
-  .maybeSingle();
+  // request_id points at one request, so the embed is a single object, not an array.
+  // The client can't know that without generated types, so the shape is given here.
+  .maybeSingle<{
+    code_hash: string;
+    attempts: number;
+    last_sent_at: string;
+    quote_requests: { email: string | null; first_name: string };
+  }>();
 
   if (error) {
     console.error("Failed to load email verification:", error);
@@ -76,6 +85,18 @@ export async function verifyEmail(
       console.error("Failed to confirm email:", confirmError);
       return { status: "error", message: "Something went wrong. Please try again." };
     }
+
+    // Let them know it worked. The email is already confirmed either way, so a failed send
+    // is only logged (sendEmail does that) and doesn't turn this into an error.
+    const request = data.quote_requests;
+    if (request.email) { // nullable in the schema; always set for website requests
+      await sendEmail({
+        recipient: request.email,
+        recipientName: request.first_name,
+        keyType: "verified",
+      });
+    }
+
     return { status: "verified", message: "Your email has been verified and your quote is now submitted." };
   }
 

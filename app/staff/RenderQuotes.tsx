@@ -14,13 +14,14 @@ import { useState } from "react";
 export default function RenderQuote({ requests }: { requests: Request[] }) {
   const filterOptions: string[] = [
     "all",
-    "open",
+    "open (verified)",
+    "open (not verified)",
     "sent",
     // "accepted",
     // "expired",
     // "declined",
   ];
-  const [selectedOption, setSelectedOption] = useState("open");
+  const [selectedOption, setSelectedOption] = useState("open (verified)");
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [isNonDescendingOrder, setIsNonDescendingOrder] =
     useState<boolean>(true);
@@ -30,10 +31,12 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
     selectedOption === "all"
       ? requests
       : requests.filter((r) => {
-          if (selectedOption.toLowerCase() === "open") {
-            return r.replied_at === null;
+          if (selectedOption.toLowerCase() === "open (verified)") {
+            return r.replied_at === null && r.confirmed_at !== null;
           } else if (selectedOption.toLowerCase() === "sent") {
-            return r.replied_at !== null;
+            return r.replied_at !== null && r.confirmed_at !== null;
+          } else if (selectedOption.toLowerCase() === "open (not verified)") {
+            return r.replied_at === null && r.confirmed_at === null;
           }
           return false;
         });

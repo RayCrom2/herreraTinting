@@ -34,6 +34,17 @@ function buildEmail(
         paragraphs,
       };
     }
+    case "verified": {
+      return {
+        subject: `${recipientName}, we've received your Herrera Tinting quote request`,
+        paragraphs: [
+          `Hi ${recipientName},`,
+          `Thanks for confirming your email. Your quote request is in, and you can expect your quote from us within 24 hours.`,
+          `Questions in the meantime? Reply to this email or reach us at ${CONTACT.email}.`,
+          `Herrera Tinting`,
+        ],
+      };
+    }
     default:
       throw new Error(`No email content for keyType "${keyType}"`);
   }
@@ -45,7 +56,8 @@ interface resendKeysProps {
 }
 
 const resendKeys: Record<string, resendKeysProps> = {
-    verify: {key: process.env.RESEND_API_KEY_QUOTE_RECEIVED, message: "This is what you would see after submitting a quote, but still needing to verify email"},
+    verify: {key: process.env.RESEND_API_KEY_VERIFY_EMAIL, message: "This is what you would see after submitting a quote, but still needing to verify email"},
+    verified: {key: process.env.RESEND_API_KEY_QUOTE_RECEIVED, message: "Sent once the code is confirmed: the request is in, quote within 24 hours"},
 }
 
 
