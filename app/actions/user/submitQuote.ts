@@ -1,9 +1,9 @@
 "use server";
-import { FormState } from "../lib/quote";
-import { supabase } from "../lib/supabase/admin";
-import { sendEmail } from "./email";
+import { FormState } from "../../lib/quote";
+import { supabase } from "../../lib/supabase/admin";
+import { sendEmail } from "../email";
 import { randomInt } from "node:crypto";
-import { hashToken } from "../lib/quoteLinks";
+import { hashToken } from "../../lib/quoteLinks";
 
 interface errorChecks {
     message: string,

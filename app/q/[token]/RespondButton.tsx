@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { respondToQuote } from "../../actions/respondToQuote";
+import { respondToQuote } from "../../actions/user/respondToQuote";
 import { initialRespondState } from "../../lib/quote";
 import ConfirmButton from "@/app/components/ConfirmButton";
 

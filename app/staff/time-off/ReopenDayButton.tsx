@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { reopenDay } from "@/app/actions/reopenDay";
+import { reopenDay } from "@/app/actions/staff/reopenDay";
 import { initialOpenDayState } from "@/app/lib/booking";
 import ConfirmButton from "@/app/components/ConfirmButton";
 

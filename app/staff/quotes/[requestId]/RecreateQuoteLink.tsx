@@ -3,7 +3,7 @@
 import { startTransition, useActionState } from "react";
 import ConfirmButton from "@/app/components/ConfirmButton";
 import { initialSendState } from "@/app/lib/quote";
-import { resendQuote } from "@/app/actions/resendQuote";
+import { resendQuote } from "@/app/actions/staff/resendQuote";
 import CustomerLink, { type Customer } from "./CustomerLink";
 
 export default function RecreateQuoteLink({

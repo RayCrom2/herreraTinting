@@ -1,7 +1,7 @@
 "use server";
 import { refresh } from "next/cache";
-import { requireStaff } from "../lib/dal";
-import { dollarsToCents, parseMinutes, fieldName, type PricingState } from "../lib/quote";
+import { requireStaff } from "../../lib/dal";
+import { dollarsToCents, parseMinutes, fieldName, type PricingState } from "../../lib/quote";
 
 export async function savePricing(_prevState: PricingState, formData: FormData): Promise<PricingState> {
   const { supabase } = await requireStaff();

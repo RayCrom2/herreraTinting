@@ -1,8 +1,8 @@
 "use server";
-import type { VerifyState } from "../lib/quote";
-import { hashToken, UUID } from "../lib/quoteLinks";
-import { supabase } from "../lib/supabase/admin";
-import { sendEmail } from "./email";
+import type { VerifyState } from "../../lib/quote";
+import { hashToken, UUID } from "../../lib/quoteLinks";
+import { supabase } from "../../lib/supabase/admin";
+import { sendEmail } from "../email";
 
 // Checks the 6-digit code from the verify email. Called by the code step in QuoteForm.
 export async function verifyEmail(

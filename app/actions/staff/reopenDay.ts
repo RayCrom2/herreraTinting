@@ -1,9 +1,9 @@
 "use server";
 import { refresh } from "next/cache";
-import { requireStaff } from "../lib/dal";
-import { isValidDateString } from "../lib/validation";
-import type { OpenDayState } from "../lib/booking";
-import { shopDayFormat, shopTimeToIso, shopToday } from "../lib/schedule";
+import { requireStaff } from "../../lib/dal";
+import { isValidDateString } from "../../lib/validation";
+import type { OpenDayState } from "../../lib/booking";
+import { shopDayFormat, shopTimeToIso, shopToday } from "../../lib/schedule";
 
 // Reopens one closed shop day, so customers can book it again.
 export async function reopenDay(

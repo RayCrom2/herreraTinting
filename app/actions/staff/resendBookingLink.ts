@@ -1,9 +1,9 @@
 "use server";
 import { refresh } from "next/cache";
-import { requireStaff } from "../lib/dal";
-import { bookingLinkUrl, createToken, hashToken} from "../lib/quoteLinks";
-import { UUID } from "../lib/quoteLinks";
-import { SendState } from "../lib/quote";
+import { requireStaff } from "../../lib/dal";
+import { bookingLinkUrl, createToken, hashToken} from "../../lib/quoteLinks";
+import { UUID } from "../../lib/quoteLinks";
+import { SendState } from "../../lib/quote";
 
 export async function resendBookingLink(requestId: string, _prevState: SendState): Promise<SendState> {
     const { supabase } = await requireStaff();

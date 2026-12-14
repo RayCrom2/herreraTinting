@@ -9,9 +9,10 @@ import {
   oldTintConditions,
   sectionOnlyFilm,
   filmLabels,
+  VerifyState,
 } from "../lib/quote";
-import { submitQuote } from "../actions/submitQuote";
-import { verifyEmail } from "../actions/verifyEmail";
+import { submitQuote } from "../actions/user/submitQuote";
+import { verifyEmail } from "../actions/user/verifyEmail";
 
 const filmOptions = [
   {
@@ -316,7 +317,10 @@ function CodeBoxes() {
 
   // Write digits into the boxes from `start` on, then focus the box after the last one written.
   function fillFrom(start: number, text: string) {
-    const incoming = text.replace(/\D/g, "").slice(0, CODE_LENGTH - start).split("");
+    const incoming = text
+      .replace(/\D/g, "")
+      .slice(0, CODE_LENGTH - start)
+      .split("");
     if (incoming.length === 0) return;
     setDigits((prev) => {
       const next = [...prev];
@@ -356,7 +360,11 @@ function CodeBoxes() {
   return (
     <>
       <input type="hidden" name="code" value={digits.join("")} />
-      <div role="group" aria-labelledby="code-label" className="grid grid-cols-6 gap-2">
+      <div
+        role="group"
+        aria-labelledby="code-label"
+        className="grid grid-cols-6 gap-2"
+      >
         {digits.map((digit, i) => (
           <input
             key={i}
@@ -382,22 +390,40 @@ function CodeBoxes() {
 }
 
 // The code step, shown inside the green box once the request is saved and the code emailed.
-function VerifyCode({ requestId }: { requestId: string }) {
+function VerifyCode({
+  requestId,
+  setIsVerified,
+}: {
+  requestId: string;
+  setIsVerified: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
+  async function verifyAndHideText(
+    _prevState: VerifyState,
+    formData: FormData,
+  ): Promise<VerifyState> {
+    const result = await verifyEmail(_prevState, formData);
+    if (result.status === "verified") setIsVerified(true);
+    return result;
+  }
   const [state, formAction, isPending] = useActionState(
-    verifyEmail,
+    verifyAndHideText,
     initialVerifyState,
   );
 
   if (state.status === "verified") {
     return (
-      <p className="mt-4 text-[15px] font-semibold">
+      <p className="text-[15px] font-semibold">
         Email confirmed. We&apos;ll be in touch with your quote soon.
       </p>
     );
   }
 
   return (
-    <form action={formAction} noValidate className="mx-auto mt-4 max-w-xs text-left">
+    <form
+      action={formAction}
+      noValidate
+      className="mx-auto mt-4 max-w-xs text-left"
+    >
       <input type="hidden" name="requestId" value={requestId} />
       <p id="code-label" className={labelClass}>
         6-digit code
@@ -421,6 +447,7 @@ export default function QuoteForm() {
     initialState,
   );
   const { errors, values } = state;
+  const [isVerified, setIsVerified] = useState(false);
 
   if (state.success) {
     return (
@@ -437,13 +464,25 @@ export default function QuoteForm() {
           </>
         ) : (
           <>
-            <p className="text-[19px] font-semibold">Check your email</p>
-            <p className="mt-1 text-[15px]">
-              We sent a 6-digit code to{" "}
-              <span className="font-semibold break-all">{values.email}</span>.
-              Enter it below to complete your quote request.
-            </p>
-            {state.requestId && <VerifyCode requestId={state.requestId} />}
+            {!isVerified && (
+              <>
+                <p className="text-[19px] font-semibold">Check your email</p>
+                <p className="mt-1 text-[15px]">
+                  We sent a 6-digit code to{" "}
+                  <span className="font-semibold break-all">
+                    {values.email}
+                  </span>
+                  . Enter it below to complete your quote request.
+                </p>
+              </>
+            )}
+
+            {state.requestId && (
+              <VerifyCode
+                requestId={state.requestId}
+                setIsVerified={setIsVerified}
+              />
+            )}
           </>
         )}
       </div>

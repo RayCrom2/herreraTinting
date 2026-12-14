@@ -6,8 +6,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { savePricing } from "../../../actions/savePricing";
-import { sendQuote } from "../../../actions/sendQuote";
+import { savePricing } from "../../../actions/staff/savePricing";
+import { sendQuote } from "../../../actions/staff/staff-submitQuote";
 import {
   dollarsToCents,
   filmLabels,
@@ -105,7 +105,7 @@ export default function PricingForm({
     initialPricingState,
   );
   const [sendState, sendAction, isSending] = useActionState(
-    sendQuote,
+    sendQuote.bind(null, customer),
     initialSendState,
   );
 

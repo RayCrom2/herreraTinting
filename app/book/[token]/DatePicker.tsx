@@ -12,7 +12,7 @@ import {
   latestBookableDate,
   SHOP_CLOSE,
 } from "@/app/lib/schedule";
-import { bookAppointment } from "@/app/actions/bookAppointment";
+import { bookAppointment } from "@/app/actions/user/bookAppointment";
 import { type BookingsByDate, conflictsWithBooking } from "@/app/lib/booking";
 
 // react-day-picker is themed through CSS variables on its root element.

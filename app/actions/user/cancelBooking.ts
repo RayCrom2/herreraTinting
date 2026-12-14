@@ -1,7 +1,7 @@
 "use server";
 import { refresh } from "next/cache";
-import { supabase as admin } from "../lib/supabase/admin";
-import { hashToken, TOKEN } from "../lib/quoteLinks";
+import { supabase as admin } from "../../lib/supabase/admin";
+import { hashToken, TOKEN } from "../../lib/quoteLinks";
 
 export type CancelState = { message: string | null };
 

@@ -3,7 +3,7 @@
 import { useActionState, useState, type CSSProperties } from "react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
-import { rescheduleBooking } from "@/app/actions/rescheduleBooking";
+import { rescheduleBooking } from "@/app/actions/staff/rescheduleBooking";
 import {
   minutesTo12HourTime,
   SHOP_CLOSE,

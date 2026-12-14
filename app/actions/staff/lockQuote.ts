@@ -1,10 +1,11 @@
 "use server";
 import { refresh } from "next/cache";
-import { requireStaff } from "../lib/dal";
-import { createToken, hashToken, quoteLinkUrl, UUID } from "../lib/quoteLinks";
-import type { SendState } from "../lib/quote";
+import { requireStaff } from "../../lib/dal";
+import { createToken, hashToken, quoteLinkUrl, UUID } from "../../lib/quoteLinks";
+import type { SendState } from "../../lib/quote";
+import { Customer } from "../../staff/quotes/[requestId]/CustomerLink";
 
-export async function sendQuote(_prevState: SendState, formData: FormData): Promise<SendState> {
+export async function lockQuote(customer: Customer, _prevState: SendState, formData: FormData): Promise<SendState> {
   const { supabase } = await requireStaff();
   const requestId = String(formData.get("requestId") ?? "");
   
