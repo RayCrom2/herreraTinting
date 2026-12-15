@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { cancelBooking } from "@/app/actions/cancelBooking";
+import { cancelBooking } from "@/app/actions/user/cancelBooking";
 import ConfirmButton from "@/app/components/ConfirmButton";
 
 // Only the token is sent: cancelBooking finds the booking from it on the server.

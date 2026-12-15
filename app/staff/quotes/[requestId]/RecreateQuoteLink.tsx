@@ -3,7 +3,7 @@
 import { startTransition, useActionState } from "react";
 import ConfirmButton from "@/app/components/ConfirmButton";
 import { initialSendState } from "@/app/lib/quote";
-import { resendQuote } from "@/app/actions/resendQuote";
+import { resendQuote } from "@/app/actions/staff/resendQuote";
 import CustomerLink, { type Customer } from "./CustomerLink";
 
 export default function RecreateQuoteLink({
@@ -46,6 +46,8 @@ export default function RecreateQuoteLink({
           url={sendState.url}
           message={sendState.message}
           customer={customer}
+          // resendQuote doesn't email yet; switch to sendState.status === "sent" once it does.
+          emailSent={false}
         />
       )}
     </div>

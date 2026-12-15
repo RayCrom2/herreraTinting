@@ -23,13 +23,13 @@ export type PricingState = {
 
 export const initialPricingState: PricingState = { status: "idle", message: "", errors: {} };
 
-export type SendState = {
-  status: "idle" | "sent" | "error";
+export type LockState = {
+  status: "idle" | "sent" | "error" | "locked";
   message: string;
   url: string | null; // the customer link, returned once right after sending
 };
 
-export const initialSendState: SendState = { status: "idle", message: "", url: null };
+export const initialSendState: LockState = { status: "idle", message: "", url: null };
 
 // Success re-renders the customer page with their answer, so only errors need a message.
 export type RespondState = { message: string | null };

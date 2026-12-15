@@ -1,9 +1,9 @@
 "use server";
 import { refresh } from "next/cache";
-import { supabase as admin } from "../lib/supabase/admin";
-import { hashToken, TOKEN } from "../lib/quoteLinks";
-import { BOOKING_DATE } from "../lib/validation";
-import { appointmentSlotsByDay, earliestBookableDate, latestBookableDate} from "../lib/schedule";
+import { supabase as admin } from "../../lib/supabase/admin";
+import { hashToken, TOKEN } from "../../lib/quoteLinks";
+import { BOOKING_DATE } from "../../lib/validation";
+import { appointmentSlotsByDay, earliestBookableDate, latestBookableDate} from "../../lib/schedule";
 
 export type BookState = { message: string | null };
 

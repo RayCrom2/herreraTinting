@@ -3,7 +3,7 @@
 import { startTransition, useActionState } from "react";
 import ConfirmButton from "@/app/components/ConfirmButton";
 import { initialSendState } from "@/app/lib/quote";
-import { resendBookingLink } from "@/app/actions/resendBookingLink";
+import { resendBookingLink } from "@/app/actions/staff/resendBookingLink";
 import CustomerLink, { type Customer } from "./CustomerLink";
 
 export default function RecreateBookingLink({
@@ -46,6 +46,8 @@ export default function RecreateBookingLink({
           url={sendState.url}
           message={sendState.message}
           customer={customer}
+          // resendBookingLink doesn't email yet; switch to sendState.status === "sent" once it does.
+          emailSent={false}
         />
       )}
     </div>

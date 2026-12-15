@@ -1,8 +1,8 @@
 "use server";
 import { refresh } from "next/cache";
-import { supabase as admin } from "../lib/supabase/admin";
-import { createToken, hashToken, bookingLinkUrl, TOKEN, UUID } from "../lib/quoteLinks";
-import { type RespondState } from "../lib/quote";
+import { supabase as admin } from "../../lib/supabase/admin";
+import { createToken, hashToken, bookingLinkUrl, TOKEN, UUID } from "../../lib/quoteLinks";
+import { type RespondState } from "../../lib/quote";
 import { redirect } from "next/navigation";
 
 // Public action: anyone can call it, so it trusts nothing from the page but the token.

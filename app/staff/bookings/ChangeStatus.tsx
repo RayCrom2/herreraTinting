@@ -2,8 +2,8 @@
 
 import { BookingStatus } from "@/app/lib/booking";
 import { useActionState } from "react";
-import { changeBookingStatus } from "@/app/actions/changeBookingStatus";
-import type { ChangeState } from "@/app/actions/changeBookingStatus";
+import { changeBookingStatus } from "@/app/actions/staff/changeBookingStatus";
+import type { ChangeState } from "@/app/actions/staff/changeBookingStatus";
 import ConfirmButton from "@/app/components/ConfirmButton";
 
 // What the pop-up asks for each status staff can set. Each move is one-way from this screen.

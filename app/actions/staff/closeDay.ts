@@ -1,9 +1,9 @@
 "use server";
 import { refresh } from "next/cache";
-import { requireStaff } from "../lib/dal";
-import { isValidDateString } from "../lib/validation";
-import type { CloseDayState } from "../lib/booking";
-import { shopDayFormat, shopTimeToIso, appointmentSlotsByDay} from "../lib/schedule";
+import { requireStaff } from "../../lib/dal";
+import { isValidDateString } from "../../lib/validation";
+import type { CloseDayState } from "../../lib/booking";
+import { shopDayFormat, shopTimeToIso, appointmentSlotsByDay} from "../../lib/schedule";
 
 // Closes one or more shop days for time off, all or nothing. close_day (schema.sql §18)
 // refuses if any day has active bookings or is already closed.

@@ -1,9 +1,9 @@
 "use server";
-import { FormState } from "../lib/quote";
-import { supabase } from "../lib/supabase/admin";
-import { sendEmail } from "./email";
+import { FormState } from "../../lib/quote";
+import { supabase } from "../../lib/supabase/admin";
+import { sendEmail } from "../email";
 import { randomInt } from "node:crypto";
-import { hashToken } from "../lib/quoteLinks";
+import { hashToken } from "../../lib/quoteLinks";
 
 interface errorChecks {
     message: string,
@@ -24,7 +24,7 @@ const requiredFields: Record<string, errorChecks> = {
   terms: {message: "Please agree to the terms to continue."},
 };
 
-export async function submitQuote(_prevState: FormState, formData: FormData): Promise<FormState> {
+export async function requestQuote(_prevState: FormState, formData: FormData): Promise<FormState> {
   const values: Record<string, string | string[]> = {};
   const errors: Record<string, string> = {};
 

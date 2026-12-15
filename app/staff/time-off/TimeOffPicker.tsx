@@ -5,7 +5,7 @@ import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
 import { appointmentSlotsByDay, toDateString } from "@/app/lib/schedule";
 import { initialCloseDayState } from "@/app/lib/booking";
-import { closeDay } from "@/app/actions/closeDay";
+import { closeDay } from "@/app/actions/staff/closeDay";
 
 // react-day-picker is themed through CSS variables on its root element.
 const calendarTheme = {
