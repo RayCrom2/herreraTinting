@@ -59,6 +59,20 @@ function buildEmail(
         ],
       };
     }
+    case "send_booking_link": {
+      if (!link) throw new Error("The send_booking_link email needs a link");
+      return {
+        subject: `${recipientName}, book your Herrera Tinting appointment`,
+        paragraphs: [
+          `Hi ${recipientName},`,
+          `Thanks for accepting your quote. If you didn't finish booking, you can pick your appointment time here:`,
+          link,
+          `The link works for 14 days and can be used once.`,
+          `Questions? Reply to this email or reach us at ${CONTACT.email}.`,
+          `Herrera Tinting`,
+        ],
+      };
+    }
     default:
       throw new Error(`No email content for keyType "${keyType}"`);
   }
@@ -73,6 +87,7 @@ const resendKeys: Record<string, resendKeysProps> = {
     verify: {key: process.env.RESEND_API_KEY_VERIFY_EMAIL, message: "This is what you would see after submitting a quote, but still needing to verify email"},
     verified: {key: process.env.RESEND_API_KEY_QUOTE_RECEIVED, message: "Sent once the code is confirmed: the request is in, quote within 24 hours"},
     send_quote_link: {key: process.env.RESEND_API_KEY_QUOTE_RECEIVED, message: "Sent once the quote has been locked and sent to the customer's email"},
+    send_booking_link: {key: process.env.RESEND_API_KEY_QUOTE_RECEIVED, message: "Sent once the customer accepts a quote: the link to book their appointment"},
 }
 
 

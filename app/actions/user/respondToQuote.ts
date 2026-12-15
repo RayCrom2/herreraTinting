@@ -4,6 +4,7 @@ import { supabase as admin } from "../../lib/supabase/admin";
 import { createToken, hashToken, bookingLinkUrl, TOKEN, UUID } from "../../lib/quoteLinks";
 import { type RespondState } from "../../lib/quote";
 import { redirect } from "next/navigation";
+import { sendEmail } from "../email";
 
 // Public action: anyone can call it, so it trusts nothing from the page but the token.
 export async function respondToQuote(_prevState: RespondState, formData: FormData): Promise<RespondState> {
@@ -29,7 +30,30 @@ export async function respondToQuote(_prevState: RespondState, formData: FormDat
       }
       return { message: "Something went wrong. Please try again." };
     }
+    const { data: link } = await admin
+      .from("quote_links")
+      .select("quote_requests(first_name, email, confirmed_at)")
+      .eq("token_hash", hashToken(token))
+      .maybeSingle<{
+        quote_requests: { first_name: string; email: string | null; confirmed_at: string | null };
+      }>();
+
     const bookingUrl = bookingLinkUrl(bookingToken);
+
+    // TODO: add booking_links.sent_at, set it here only when the email succeeds, and show
+    // "booking link not emailed" in the staff view (bundle with the quote-link status line).
+    if (link){
+      const recipient = link.quote_requests.email;
+      const recipientName = link.quote_requests.first_name;
+      if (!recipient || !link.quote_requests.confirmed_at) console.error(`Booking link not emailed for quote ${quoteId}: no email address, or it hasn't been confirmed.`)
+        else{
+          const sent = await sendEmail({recipient, recipientName, keyType: "send_booking_link", link: bookingUrl })
+          // sendEmail already logged the Resend error itself; this line says which quote it was for.
+          if (!sent) console.error(`Booking link email failed for quote ${quoteId}; the customer still gets redirected to it.`)
+        }
+    }
+
+    
     redirect(bookingUrl);
   } else if (response === "decline") {
     changes = { status: "declined" };
