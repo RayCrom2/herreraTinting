@@ -3,9 +3,9 @@ import { refresh } from "next/cache";
 import { requireStaff } from "../../lib/dal";
 import { createToken, hashToken, quoteLinkUrl } from "../../lib/quoteLinks";
 import { UUID } from "../../lib/quoteLinks";
-import { SendState } from "../../lib/quote";
+import type { LockState } from "../../lib/quote";
 
-export async function resendQuote(requestId: string, _prevState: SendState): Promise<SendState> {
+export async function resendQuote(requestId: string, _prevState: LockState): Promise<LockState> {
     const { supabase } = await requireStaff();
 
     if (!UUID.test(requestId)) {

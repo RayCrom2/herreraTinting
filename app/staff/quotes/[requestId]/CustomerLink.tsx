@@ -10,10 +10,12 @@ export default function CustomerLink({
   url,
   message,
   customer,
+  emailSent,
 }: {
   url: string;
   message: string;
   customer: Customer;
+  emailSent: boolean;
 }) {
   const [copied, setCopied] = useState<"link" | "message" | null>(null);
   const text = `Hi ${customer.firstName}, your Herrera Tinting quote is ready: ${url}`;
@@ -25,8 +27,16 @@ export default function CustomerLink({
   }
 
   return (
-    <div className="rounded-xl border border-emerald-700 bg-emerald-950/40 p-4">
-      <p className="text-sm text-emerald-300">{message}</p>
+    <div
+      className={`rounded-xl border ${emailSent ? "border-emerald-700 bg-emerald-950/40" : "border-red-700 bg-red-950/40"} p-4`}
+    >
+      <p
+        // role="alert" so a screen reader announces that staff still need to send the link.
+        role={emailSent ? undefined : "alert"}
+        className={`text-sm ${emailSent ? "text-emerald-300" : "font-semibold text-red-300"}`}
+      >
+        {message}
+      </p>
       <input
         readOnly
         value={url}
@@ -61,10 +71,9 @@ export default function CustomerLink({
         </button>
       </div>
       <p className="mt-2 text-xs text-zinc-400">
-        If Email customer doesn&apos;t open a mail app, use Copy message and paste it
-        into your email. The
-        full link isn&apos;t stored, so it can&apos;t be shown again after you
-        leave this page.
+        If Email customer doesn&apos;t open a mail app, use Copy message and
+        paste it into your email. The full link isn&apos;t stored, so it
+        can&apos;t be shown again after you leave this page.
       </p>
     </div>
   );

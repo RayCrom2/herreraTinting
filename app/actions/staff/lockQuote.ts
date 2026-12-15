@@ -2,15 +2,15 @@
 import { refresh } from "next/cache";
 import { requireStaff } from "../../lib/dal";
 import { createToken, hashToken, quoteLinkUrl, UUID } from "../../lib/quoteLinks";
-import type { SendState } from "../../lib/quote";
-import { Customer } from "../../staff/quotes/[requestId]/CustomerLink";
+import type { LockState } from "../../lib/quote";
+import { sendEmail } from "../email";
 
-export async function lockQuote(customer: Customer, _prevState: SendState, formData: FormData): Promise<SendState> {
+export async function lockQuote(_prevState: LockState, formData: FormData): Promise<LockState> {
   const { supabase } = await requireStaff();
   const requestId = String(formData.get("requestId") ?? "");
   
   if (!UUID.test(requestId)) {
-    return { status: "error", message: "...", url: null };
+    return { status: "error", message: "This quote request couldn't be found.", url: null };
   }
 
   const token = createToken();
@@ -40,5 +40,28 @@ export async function lockQuote(customer: Customer, _prevState: SendState, formD
 
   refresh();
   // This is the only time the full link exists; the database keeps just its hash.
-  return { status: "sent", message: "Quote recorded. Copy the link and email it to the customer.", url: quoteLinkUrl(token) };
+  // From here on the quote is locked, so every return must hand back the url.
+  const url = quoteLinkUrl(token);
+
+  // Read from the database, never from the caller, so the link only goes to the request's own address.
+  const { data: req, error: reqError } = await supabase
+    .from("quote_requests")
+    .select("first_name, email, confirmed_at")
+    .eq("id", requestId)
+    .maybeSingle();
+
+  if (reqError || !req) {
+    if (reqError) console.error("Failed to read request for quote email:", reqError);
+    return { status: "locked", message: "Quote recorded, but the customer's email couldn't be looked up. Copy the link and send it to the customer.", url };
+  }
+
+  if (!req.email || !req.confirmed_at) {
+    return { status: "locked", message: "Email missing or is not verified, copy the link and manually send to the customer.", url };
+  }
+  const sent = await sendEmail({ recipient: req.email, recipientName: req.first_name, keyType: "send_quote_link", link: url });
+
+  if (!sent) {
+    return { status: "locked", message: "Email was unable to send, copy the link and manually send to the customer.", url };
+  }
+  return { status: "sent", message: "Quote recorded and sent to the customer, no further action is needed.", url };
 }

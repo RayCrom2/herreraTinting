@@ -11,7 +11,7 @@ import {
   filmLabels,
   VerifyState,
 } from "../lib/quote";
-import { submitQuote } from "../actions/user/submitQuote";
+import { requestQuote } from "../actions/user/requestQuote";
 import { verifyEmail } from "../actions/user/verifyEmail";
 
 const filmOptions = [
@@ -219,7 +219,7 @@ function WindowPicker({
 }
 
 // A dropdown of checkboxes. Each checked box sends one "oldTintCondition" entry,
-// which submitQuote collects with getAll. No `required`: it can't mean "at least
+// which requestQuote collects with getAll. No `required`: it can't mean "at least
 // one" for checkboxes, so the server checks that.
 function ConditionPicker({ selected }: { selected?: string | string[] }) {
   const [checked, setChecked] = useState<string[]>(
@@ -443,7 +443,7 @@ function VerifyCode({
 
 export default function QuoteForm() {
   const [state, formAction, isPending] = useActionState(
-    submitQuote,
+    requestQuote,
     initialState,
   );
   const { errors, values } = state;
@@ -453,7 +453,7 @@ export default function QuoteForm() {
     return (
       // The site's green success message (styles.css .form-msg).
       <div className="rounded-xl border border-[rgb(34_197_94/0.35)] bg-[rgb(34_197_94/0.12)] p-6 text-center text-[#86efac]">
-        {/* errors.email_verification is set by submitQuote when the code email didn't go out,
+        {/* errors.email_verification is set by requestQuote when the code email didn't go out,
             so there's nothing to check for yet. */}
         {errors.email_verification ? (
           <>

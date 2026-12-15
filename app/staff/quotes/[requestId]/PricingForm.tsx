@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { savePricing } from "../../../actions/staff/savePricing";
-import { sendQuote } from "../../../actions/staff/staff-submitQuote";
+import { lockQuote } from "../../../actions/staff/lockQuote";
 import {
   dollarsToCents,
   filmLabels,
@@ -104,8 +104,8 @@ export default function PricingForm({
     savePricing,
     initialPricingState,
   );
-  const [sendState, sendAction, isSending] = useActionState(
-    sendQuote.bind(null, customer),
+  const [lockState, lockAction, isSending] = useActionState(
+    lockQuote,
     initialSendState,
   );
 
@@ -233,7 +233,7 @@ export default function PricingForm({
     // Only runs after "Yes" in ConfirmButton, so there's no confirm check here.
     const formData = new FormData();
     formData.set("requestId", requestId);
-    startTransition(() => sendAction(formData));
+    startTransition(() => lockAction(formData));
   }
 
   function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
@@ -611,16 +611,17 @@ export default function PricingForm({
           </div>
         )}
 
-        {sendState.status === "error" && (
+        {lockState.status === "error" && (
           <p role="alert" className="text-sm text-red-400">
-            {sendState.message}
+            {lockState.message}
           </p>
         )}
-        {sendState.url ? (
+        {lockState.url ? (
           <CustomerLink
-            url={sendState.url}
-            message={sendState.message}
+            url={lockState.url}
+            message={lockState.message}
             customer={customer}
+            emailSent={lockState.status === "sent"}
           />
         ) : (
           locked &&

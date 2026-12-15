@@ -45,6 +45,20 @@ function buildEmail(
         ],
       };
     }
+    case "send_quote_link": {
+      if (!link) throw new Error("The send_quote_link email needs a link");
+      return {
+        subject: `${recipientName}, your Herrera Tinting quote is ready`,
+        paragraphs: [
+          `Hi ${recipientName},`,
+          `Your quote from Herrera Tinting is ready. Open the link below to see your options and pricing, and pick the one you'd like:`,
+          link,
+          `The link works for 14 days. Once you accept, you'll be able to book your appointment.`,
+          `Questions about your quote? Reply to this email or reach us at ${CONTACT.email}.`,
+          `Herrera Tinting`,
+        ],
+      };
+    }
     default:
       throw new Error(`No email content for keyType "${keyType}"`);
   }
@@ -58,6 +72,7 @@ interface resendKeysProps {
 const resendKeys: Record<string, resendKeysProps> = {
     verify: {key: process.env.RESEND_API_KEY_VERIFY_EMAIL, message: "This is what you would see after submitting a quote, but still needing to verify email"},
     verified: {key: process.env.RESEND_API_KEY_QUOTE_RECEIVED, message: "Sent once the code is confirmed: the request is in, quote within 24 hours"},
+    send_quote_link: {key: process.env.RESEND_API_KEY_QUOTE_RECEIVED, message: "Sent once the quote has been locked and sent to the customer's email"},
 }
 
 

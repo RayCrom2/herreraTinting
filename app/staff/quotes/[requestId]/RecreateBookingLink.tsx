@@ -46,6 +46,8 @@ export default function RecreateBookingLink({
           url={sendState.url}
           message={sendState.message}
           customer={customer}
+          // resendBookingLink doesn't email yet; switch to sendState.status === "sent" once it does.
+          emailSent={false}
         />
       )}
     </div>

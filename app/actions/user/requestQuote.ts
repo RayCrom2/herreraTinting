@@ -24,7 +24,7 @@ const requiredFields: Record<string, errorChecks> = {
   terms: {message: "Please agree to the terms to continue."},
 };
 
-export async function submitQuote(_prevState: FormState, formData: FormData): Promise<FormState> {
+export async function requestQuote(_prevState: FormState, formData: FormData): Promise<FormState> {
   const values: Record<string, string | string[]> = {};
   const errors: Record<string, string> = {};
 
