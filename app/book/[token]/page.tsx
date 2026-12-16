@@ -3,7 +3,12 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import Image from "next/image";
-import { isLinkExpired, TOKEN, hashToken } from "../../lib/quoteLinks";
+import {
+  isLinkExpired,
+  TOKEN,
+  hashToken,
+  paymentPageUrl,
+} from "../../lib/quoteLinks";
 import DatePicker from "./DatePicker";
 import { supabase as admin } from "@/app/lib/supabase/admin";
 import {
@@ -158,7 +163,6 @@ async function BookAppointment({
           quote_items: quote.quote_items,
         })
       : null;
-    const paymentHref = `${process.env.SITE_URL}payment`;
 
     if (booking?.status === "cancelled") {
       return (
@@ -269,7 +273,7 @@ async function BookAppointment({
               <br />
               Payments can be made in cash or in any of the ways listed{" "}
               <a
-                href={paymentHref}
+                href={paymentPageUrl()}
                 className="text-green-500 underline hover:text-green-400"
               >
                 here
