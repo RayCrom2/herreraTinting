@@ -710,3 +710,40 @@ revoke execute on function public.confirm_email(uuid)
   from public, anon, authenticated;
 grant execute on function public.confirm_email(uuid)
   to service_role;
+
+-- 21. Reminder emails. One column per scheduled email, filled in by app/api/cron/reminders
+--     right after that email goes out. Null means not sent yet, so a later run never sends twice.
+alter table bookings
+  add column if not exists reminder_day_before_sent_at  timestamptz,
+  add column if not exists reminder_hour_before_sent_at timestamptz,
+  add column if not exists review_request_sent_at       timestamptz;
+
+-- The reminders route marks bookings as sent with the secret key (cancelBooking also updates
+-- bookings this way). Supabase grants this by default; listed so this file says so too.
+grant update on public.bookings to service_role;
+
+-- 22. The schedule that runs the reminders route: every 10 minutes, Supabase calls
+--     /api/cron/reminders with CRON_SECRET (kept in Vault as 'cron_secret').
+--     Left commented out on purpose: running it on any database other than production
+--     (a local or second copy) would start emailing real customers. Run it by hand, once,
+--     on production only, after turning on the pg_cron and pg_net extensions and running:
+--       select vault.create_secret('<CRON_SECRET>', 'cron_secret');
+--
+-- select cron.schedule(
+--   'send-reminder-emails',
+--   '*/10 * * * *',   -- every 10 minutes, UTC; the route works out shop time itself
+--   $$
+--   select net.http_get(
+--     url := 'https://herrera-tinting.vercel.app/api/cron/reminders',
+--     headers := jsonb_build_object(
+--       'Authorization',
+--       'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')
+--     ),
+--     timeout_milliseconds := 30000
+--   );
+--   $$
+-- );
+--
+-- Check it:  select * from cron.job_run_details order by start_time desc limit 10;
+--            select created, status_code, content from net._http_response order by created desc limit 10;
+-- Stop it:   select cron.unschedule('send-reminder-emails');
