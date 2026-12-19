@@ -10,7 +10,7 @@ import {
   quoteTotalCents,
 } from "@/app/lib/quote";
 import { paymentPageUrl, siteUrl } from "@/app/lib/quoteLinks";
-import { renderEmailHtml, renderEmailText, type EmailBlock } from "@/app/lib/emailHtml";
+import { renderEmailHtml, renderEmailText, type EmailBlock, type ReceiptRow } from "@/app/lib/emailHtml";
 
 type EmailContent = { subject: string; paragraphs: EmailBlock[] };
 
@@ -47,6 +47,38 @@ const appointmentTime = new Intl.DateTimeFormat("en-US", {
   hour: "numeric",
   minute: "2-digit",
 });
+
+// The itemized quote for the booking emails. Same lines as the customer's quote page:
+// install lines, then removal, then the free lifetime warranty, then the total.
+function quoteReceipt(quote: BookingEmailDetails["quote_links"]["quotes"]): EmailBlock {
+  const rows: ReceiptRow[] = customerLineItems(quote.quote_items).map((item) => ({
+    label: item.label,
+    detail: item.detail,
+    amount: formatMoney(item.install_price_cents),
+  }));
+  // A removal-only quote's total is already all removal, so the line would repeat it.
+  if (quote.film_type && quote.removal_price_cents) {
+    rows.push({ label: "Tint removal", amount: formatMoney(quote.removal_price_cents) });
+  }
+  // The warranty covers the film, so a removal-only job doesn't list it.
+  if (quote.film_type) {
+    rows.push({ label: "Lifetime warranty", amount: "FREE", free: true });
+  }
+  return {
+    receipt: {
+      heading: quote.film_type ? filmLabels[quote.film_type] : "Tint removal",
+      rows,
+      total: formatMoney(quoteTotalCents(quote)),
+    },
+  };
+}
+
+// "2019 Honda Civic"; columns can be null for leads added by hand, so missing parts are left out.
+function vehicleName({ vehicle_year, vehicle_make, vehicle_model }: BookingEmailDetails["quote_links"]["quote_requests"]) {
+  return [vehicle_year, formatProperNoun(vehicle_make ?? ""), formatProperNoun(vehicle_model ?? "")]
+    .filter(Boolean)
+    .join(" ");
+}
 
 // The words of each email, by keyType. Sent as both plain text and html (app/lib/emailHtml.ts);
 // the html escapes every value, so customer-typed text (their name) can't inject markup.
@@ -125,30 +157,11 @@ function buildEmail(
     case "booking_confirmation": {
       if (!booking) throw new Error("The booking_confirmation email needs the booking details");
       const { starts_at, ends_at } = booking.bookings;
-      const { vehicle_year, vehicle_make, vehicle_model } = booking.quote_links.quote_requests;
-      const quote = booking.quote_links.quotes;
-
       const start = new Date(starts_at);
       const end = new Date(ends_at);
       const day = appointmentDay.format(start);
       const lengthMinutes = Math.round((end.getTime() - start.getTime()) / 60000);
-
-      // Columns can be null for leads added by hand; leave out whatever is missing.
-      const vehicle = [vehicle_year, formatProperNoun(vehicle_make ?? ""), formatProperNoun(vehicle_model ?? "")]
-        .filter(Boolean)
-        .join(" ");
-      const film = quote.film_type ? filmLabels[quote.film_type] : "Tint removal";
-
-      // Same lines as the customer's quote page: install lines, then removal, then the total.
-      const quoteLines = customerLineItems(quote.quote_items).map(
-        (item) =>
-          `${item.label}${item.detail ? ` (${item.detail})` : ""}: ${formatMoney(item.install_price_cents)}`,
-      );
-      // A removal-only quote's total is already all removal, so the line would repeat it.
-      if (quote.film_type && quote.removal_price_cents) {
-        quoteLines.push(`Removal: ${formatMoney(quote.removal_price_cents)}`);
-      }
-      quoteLines.push(`Total: ${formatMoney(quoteTotalCents(quote))}`);
+      const vehicle = vehicleName(booking.quote_links.quote_requests);
 
       const paragraphs: EmailBlock[] = [
         `Hi ${recipientName},`,
@@ -161,7 +174,7 @@ function buildEmail(
       ];
       if (vehicle) paragraphs.push(`Vehicle: ${vehicle}`);
       paragraphs.push(
-        `${film}\n${quoteLines.join("\n")}`,
+        quoteReceipt(booking.quote_links.quotes),
         `Payments can be made in cash or in any of the ways listed on our payment page:`,
         { button: "Payment options", url: paymentPageUrl() },
         `Need to change your appointment? Reply to this email or reach us at ${CONTACT.email}.`,
@@ -175,16 +188,15 @@ function buildEmail(
     case "reminder_day_before": {
       if (!booking) throw new Error("The reminder_day_before email needs the booking details");
       const start = new Date(booking.bookings.starts_at);
-      const { vehicle_year, vehicle_make, vehicle_model } = booking.quote_links.quote_requests;
-      const vehicle = [vehicle_year, formatProperNoun(vehicle_make ?? ""), formatProperNoun(vehicle_model ?? "")]
-        .filter(Boolean)
-        .join(" ");
+      const vehicle = vehicleName(booking.quote_links.quote_requests);
       return {
         subject: `${recipientName}, see you tomorrow at ${appointmentTime.format(start)}`,
         paragraphs: [
           `Hi ${recipientName},`,
           // "your vehicle" when the request has none on file (leads added by hand).
           `A reminder that your ${vehicle || "vehicle"} is booked with Herrera Tinting tomorrow, ${appointmentDay.format(start)}, with drop-off at ${appointmentTime.format(start)}.`,
+          `Here's what we'll be doing:`,
+          quoteReceipt(booking.quote_links.quotes),
           `Payments can be made in cash or in any of the ways listed on our payment page:`,
           { button: "Payment options", url: paymentPageUrl() },
           `Can't make it? Reply to this email or reach us at ${CONTACT.email} so we can free up the time.`,
@@ -196,11 +208,12 @@ function buildEmail(
       if (!booking) throw new Error("The reminder_hour_before email needs the booking details");
       const time = appointmentTime.format(new Date(booking.bookings.starts_at));
       return {
-        // Short on purpose: read on a phone notification, maybe while they're already driving over.
+        // Short subject: read on a phone notification, maybe while they're already driving over.
         subject: `${recipientName}, see you at ${time} today`,
         paragraphs: [
           `Hi ${recipientName},`,
           `Just a reminder that your Herrera Tinting appointment is in about an hour, with drop-off at ${time}.`,
+          quoteReceipt(booking.quote_links.quotes),
           `Running late or can't make it? Call or text us at ${CONTACT.phoneDisplay}.`,
           `Herrera Tinting`,
         ],

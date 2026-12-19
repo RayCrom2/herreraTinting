@@ -10,7 +10,12 @@
 export type EmailBlock =
   | string
   | { button: string; url: string } // a red call-to-action button
-  | { code: string };               // a verification code, shown large
+  | { code: string }                // a verification code, shown large
+  | { receipt: Receipt };           // the itemized quote, as a small receipt
+
+// One line of a receipt. `free` lines (the lifetime warranty) show "FREE" in green.
+export type ReceiptRow = { label: string; detail?: string; amount: string; free?: boolean };
+export type Receipt = { heading: string; rows: ReceiptRow[]; total: string };
 
 export type EmailLinks = {
   logoUrl: string;     // must be an absolute https URL: the image loads from the customer's inbox
@@ -32,6 +37,8 @@ const C = {
   muted: "#a1a1aa",
   brand: "#e3161e",
   brandHi: "#ff4148",
+  green: "#22c55e",       // the "FREE" warranty line
+  greenBg: "#0f2a1a",
 };
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
@@ -82,6 +89,41 @@ function codeHtml(code: string): string {
 <p style="margin:0 0 20px;font-family:${FONT};font-size:12px;color:${C.muted};text-align:center;">Press and hold (or double-click) the code to copy it.</p>`;
 }
 
+// The itemized quote: the film as a heading, a line per item with its price on the right,
+// the free warranty in a green pill, and the total under a divider.
+function receiptHtml({ heading, rows, total }: Receipt): string {
+  const cell = `font-family:${FONT};font-size:15px;line-height:1.4;padding:7px 0;vertical-align:top;`;
+  const rowsHtml = rows
+    .map((row) => {
+      const label = `<span style="color:${row.free ? C.green : C.body};">${escapeHtml(row.label)}</span>${
+        row.detail
+          ? `<br><span style="font-size:12px;color:${C.muted};">${escapeHtml(row.detail)}</span>`
+          : ""
+      }`;
+      const amount = row.free
+        ? `<span style="display:inline-block;padding:2px 10px;border-radius:999px;background:${C.greenBg};border:1px solid ${C.green};color:${C.green};font-size:12px;font-weight:700;letter-spacing:1px;">${escapeHtml(row.amount)}</span>`
+        : `<span style="color:${C.fg};">${escapeHtml(row.amount)}</span>`;
+      return `<tr><td style="${cell}">${label}</td><td align="right" style="${cell}white-space:nowrap;padding-left:12px;">${amount}</td></tr>`;
+    })
+    .join("");
+
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px;border:1px solid ${C.line};border-radius:10px;background:${C.page};">
+  <tr><td style="padding:16px 18px 10px;">
+    <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${C.brandHi};">${escapeHtml(heading)}</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      ${rowsHtml}
+      <tr><td style="${cell}border-top:1px solid ${C.line};padding-top:10px;font-weight:700;color:${C.fg};">Total</td>
+          <td align="right" style="${cell}border-top:1px solid ${C.line};padding-top:10px;font-weight:700;font-size:17px;color:${C.fg};white-space:nowrap;">${escapeHtml(total)}</td></tr>
+    </table>
+  </td></tr>
+</table>`;
+}
+
+function receiptText({ heading, rows, total }: Receipt): string {
+  const lines = rows.map((row) => `${row.label}${row.detail ? ` (${row.detail})` : ""}: ${row.amount}`);
+  return [heading, ...lines, `Total: ${total}`].join("\n");
+}
+
 // One outlined pill in the quick-links row. inline-block, so the row wraps on a narrow phone.
 function quickLinkHtml(label: string, href: string): string {
   return `<a href="${escapeHtml(href)}" style="display:inline-block;margin:0 4px 8px;padding:9px 16px;border:1px solid ${C.brand};border-radius:999px;font-family:${FONT};font-size:13px;font-weight:600;color:${C.fg};text-decoration:none;">${escapeHtml(label)}</a>`;
@@ -102,6 +144,7 @@ export function renderEmailHtml({
         return `<p style="margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.6;color:${C.body};">${paragraphHtml(block, links.email)}</p>`;
       }
       if ("button" in block) return buttonHtml(block.button, block.url);
+      if ("receipt" in block) return receiptHtml(block.receipt);
       return codeHtml(block.code);
     })
     .join("\n");
@@ -160,6 +203,7 @@ export function renderEmailText(blocks: EmailBlock[]): string {
     .map((block) => {
       if (typeof block === "string") return stripEmphasis(block);
       if ("button" in block) return block.url;
+      if ("receipt" in block) return receiptText(block.receipt);
       return block.code;
     })
     .join("\n\n");
