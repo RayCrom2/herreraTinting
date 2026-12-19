@@ -718,8 +718,9 @@ alter table bookings
   add column if not exists reminder_hour_before_sent_at timestamptz,
   add column if not exists review_request_sent_at       timestamptz;
 
--- The reminders route marks bookings as sent with the secret key (cancelBooking also updates
--- bookings this way). Supabase grants this by default; listed so this file says so too.
+-- The reminders route marks bookings as sent with the secret key, and cancelBooking cancels
+-- with it. Section 14 only granted select and insert, and Supabase does NOT add update by
+-- default: without this, marking fails with 42501 and every run re-sends the same reminder.
 grant update on public.bookings to service_role;
 
 -- 22. The schedule that runs the reminders route: every 10 minutes, Supabase calls

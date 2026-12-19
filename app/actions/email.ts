@@ -9,9 +9,10 @@ import {
   formatProperNoun,
   quoteTotalCents,
 } from "@/app/lib/quote";
-import { paymentPageUrl } from "@/app/lib/quoteLinks";
+import { paymentPageUrl, siteUrl } from "@/app/lib/quoteLinks";
+import { renderEmailHtml, renderEmailText, type EmailBlock } from "@/app/lib/emailHtml";
 
-type EmailContent = { subject: string; paragraphs: string[] };
+type EmailContent = { subject: string; paragraphs: EmailBlock[] };
 
 // What bookAppointment reads back after booking: the shape of its booking_links select.
 export type BookingEmailDetails = {
@@ -47,9 +48,9 @@ const appointmentTime = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
 });
 
-// The words of each email, by keyType. Sent as plain text, so customer-typed values
-// (their name) show exactly as typed and can't inject markup. Escape them first if
-// this ever moves to an html body.
+// The words of each email, by keyType. Sent as both plain text and html (app/lib/emailHtml.ts);
+// the html escapes every value, so customer-typed text (their name) can't inject markup.
+// A { button } block is a red button in html and its bare URL in plain text.
 function buildEmail(
   keyType: string,
   {
@@ -62,10 +63,10 @@ function buildEmail(
   switch (keyType) {
     case "verify": {
       if (!code) throw new Error("The verify email needs a code");
-      const paragraphs = [
+      const paragraphs: EmailBlock[] = [
         `Hi ${recipientName},`,
         `Thanks for requesting a quote from Herrera Tinting. To confirm this is your email address, enter this code on the quote form:`,
-        code,
+        { code },
         `The code expires in 10 minutes. If it runs out, you can request a new one from the form.`,
       ];
       // The /verify/[token] link, for when they've closed the form. Optional until that route exists.
@@ -99,9 +100,9 @@ function buildEmail(
         subject: `${recipientName}, your Herrera Tinting quote is ready`,
         paragraphs: [
           `Hi ${recipientName},`,
-          `Your quote from Herrera Tinting is ready. Open the link below to see your options and pricing, and pick the one you'd like:`,
-          link,
-          `The link works for 14 days. Once you accept, you'll be able to book your appointment.`,
+          `Your quote from **Herrera Tinting** is ready. Open the link below to see your options and pricing, and pick the one you'd like:`,
+          { button: "View your quote", url: link },
+          `The link works for **14 days**. Once you accept, you'll be able to book your appointment.`,
           `Questions about your quote? Reply to this email or reach us at ${CONTACT.email}.`,
           `Herrera Tinting`,
         ],
@@ -114,8 +115,8 @@ function buildEmail(
         paragraphs: [
           `Hi ${recipientName},`,
           `Thanks for accepting your quote. If you didn't finish booking, you can pick your appointment time here:`,
-          link,
-          `The link works for 14 days and can be used once.`,
+          { button: "Book your appointment", url: link },
+          `The link works for **14 days** and can be used once.`,
           `Questions? Reply to this email or reach us at ${CONTACT.email}.`,
           `Herrera Tinting`,
         ],
@@ -149,7 +150,7 @@ function buildEmail(
       }
       quoteLines.push(`Total: ${formatMoney(quoteTotalCents(quote))}`);
 
-      const paragraphs = [
+      const paragraphs: EmailBlock[] = [
         `Hi ${recipientName},`,
         `You're booked! Here are the details of your appointment:`,
         [
@@ -161,7 +162,8 @@ function buildEmail(
       if (vehicle) paragraphs.push(`Vehicle: ${vehicle}`);
       paragraphs.push(
         `${film}\n${quoteLines.join("\n")}`,
-        `Payments can be made in cash or in any of the ways listed here: ${paymentPageUrl()}`,
+        `Payments can be made in cash or in any of the ways listed on our payment page:`,
+        { button: "Payment options", url: paymentPageUrl() },
         `Need to change your appointment? Reply to this email or reach us at ${CONTACT.email}.`,
         `Herrera Tinting`,
       );
@@ -183,7 +185,8 @@ function buildEmail(
           `Hi ${recipientName},`,
           // "your vehicle" when the request has none on file (leads added by hand).
           `A reminder that your ${vehicle || "vehicle"} is booked with Herrera Tinting tomorrow, ${appointmentDay.format(start)}, with drop-off at ${appointmentTime.format(start)}.`,
-          `Payments can be made in cash or in any of the ways listed here: ${paymentPageUrl()}`,
+          `Payments can be made in cash or in any of the ways listed on our payment page:`,
+          { button: "Payment options", url: paymentPageUrl() },
           `Can't make it? Reply to this email or reach us at ${CONTACT.email} so we can free up the time.`,
           `Herrera Tinting`,
         ],
@@ -212,7 +215,7 @@ function buildEmail(
           `Hi ${recipientName},`,
           `Thanks again for choosing Herrera Tinting. We hope you're enjoying your new tint!`,
           `If you have a minute, a quick review helps a small local shop like ours more than you'd think:`,
-          link,
+          { button: "Leave a review", url: link },
           `Anything not right with your tint? Reply to this email or reach us at ${CONTACT.email} and we'll make it right.`,
           `Herrera Tinting`,
         ],
@@ -221,6 +224,20 @@ function buildEmail(
     default:
       throw new Error(`No email content for keyType "${keyType}"`);
   }
+}
+
+// The logo and quick links in every html email. Absolute URLs: they're opened from the inbox.
+// The logo is a PNG copy of logo.webp, because Outlook doesn't show WebP images.
+function emailLinks() {
+  return {
+    logoUrl: `${siteUrl()}/images/email-logo.png`,
+    siteUrl: siteUrl(),
+    paymentUrl: paymentPageUrl(),
+    email: CONTACT.email,
+    phoneDisplay: CONTACT.phoneDisplay,
+    phoneHref: CONTACT.phoneHref,
+    city: CONTACT.city,
+  };
 }
 
 interface resendKeysProps {
@@ -277,7 +294,10 @@ booking?: BookingEmailDetails; // the booking_confirmation and reminder emails u
       // Replies reach the team's inbox rather than the auto-reply address.
       replyTo: from,
       subject,
-      text: paragraphs.join("\n\n"), // blank line between paragraphs
+      // Both bodies: inboxes show the html; the text is for clients that can't, and spam
+      // filters trust an email more when it carries both.
+      text: renderEmailText(paragraphs),
+      html: renderEmailHtml({ subject, blocks: paragraphs, links: emailLinks() }),
     });
     if (error) {
       console.error("[confirmation] Resend returned an error:", error);
