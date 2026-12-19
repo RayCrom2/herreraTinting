@@ -21,7 +21,7 @@ export function isLinkExpired(expiresAt: string) {
 }
 
 // SITE_URL without a trailing slash, so paths can be appended directly.
-function siteUrl() {
+export function siteUrl() {
   const url = process.env.SITE_URL;
   if (!url) throw new Error("SITE_URL is not set");
   return url.replace(/\/$/, "");
