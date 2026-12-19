@@ -1,15 +1,63 @@
 import "server-only";
 import { Resend } from "resend";
 import { CONTACT } from "@/app/(site)/site";
+import {
+  customerLineItems,
+  filmLabels,
+  formatMinutes,
+  formatMoney,
+  formatProperNoun,
+  quoteTotalCents,
+} from "@/app/lib/quote";
+import { paymentPageUrl } from "@/app/lib/quoteLinks";
 
 type EmailContent = { subject: string; paragraphs: string[] };
+
+// What bookAppointment reads back after booking: the shape of its booking_links select.
+export type BookingEmailDetails = {
+  bookings: { starts_at: string; ends_at: string };
+  quote_links: {
+    quote_requests: {
+      first_name: string;
+      email: string | null;
+      vehicle_make: string | null;
+      vehicle_model: string | null;
+      vehicle_year: number | null;
+      confirmed_at: string | null;
+    };
+    quotes: {
+      removal_price_cents: number | null;
+      film_type: string | null;
+      quote_items: { install_price_cents: number | null; section: string; removal: boolean }[];
+    };
+  };
+};
+
+// The shop's time zone, as in shopDateFormat, so times read right wherever the server runs.
+const appointmentDay = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles",
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
+const appointmentTime = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles",
+  hour: "numeric",
+  minute: "2-digit",
+});
 
 // The words of each email, by keyType. Sent as plain text, so customer-typed values
 // (their name) show exactly as typed and can't inject markup. Escape them first if
 // this ever moves to an html body.
 function buildEmail(
   keyType: string,
-  { recipientName, code, link }: { recipientName: string; code?: string; link?: string },
+  {
+    recipientName,
+    code,
+    link,
+    booking,
+  }: { recipientName: string; code?: string; link?: string; booking?: BookingEmailDetails },
 ): EmailContent {
   switch (keyType) {
     case "verify": {
@@ -59,6 +107,117 @@ function buildEmail(
         ],
       };
     }
+    case "send_booking_link": {
+      if (!link) throw new Error("The send_booking_link email needs a link");
+      return {
+        subject: `${recipientName}, book your Herrera Tinting appointment`,
+        paragraphs: [
+          `Hi ${recipientName},`,
+          `Thanks for accepting your quote. If you didn't finish booking, you can pick your appointment time here:`,
+          link,
+          `The link works for 14 days and can be used once.`,
+          `Questions? Reply to this email or reach us at ${CONTACT.email}.`,
+          `Herrera Tinting`,
+        ],
+      };
+    }
+    case "booking_confirmation": {
+      if (!booking) throw new Error("The booking_confirmation email needs the booking details");
+      const { starts_at, ends_at } = booking.bookings;
+      const { vehicle_year, vehicle_make, vehicle_model } = booking.quote_links.quote_requests;
+      const quote = booking.quote_links.quotes;
+
+      const start = new Date(starts_at);
+      const end = new Date(ends_at);
+      const day = appointmentDay.format(start);
+      const lengthMinutes = Math.round((end.getTime() - start.getTime()) / 60000);
+
+      // Columns can be null for leads added by hand; leave out whatever is missing.
+      const vehicle = [vehicle_year, formatProperNoun(vehicle_make ?? ""), formatProperNoun(vehicle_model ?? "")]
+        .filter(Boolean)
+        .join(" ");
+      const film = quote.film_type ? filmLabels[quote.film_type] : "Tint removal";
+
+      // Same lines as the customer's quote page: install lines, then removal, then the total.
+      const quoteLines = customerLineItems(quote.quote_items).map(
+        (item) =>
+          `${item.label}${item.detail ? ` (${item.detail})` : ""}: ${formatMoney(item.install_price_cents)}`,
+      );
+      // A removal-only quote's total is already all removal, so the line would repeat it.
+      if (quote.film_type && quote.removal_price_cents) {
+        quoteLines.push(`Removal: ${formatMoney(quote.removal_price_cents)}`);
+      }
+      quoteLines.push(`Total: ${formatMoney(quoteTotalCents(quote))}`);
+
+      const paragraphs = [
+        `Hi ${recipientName},`,
+        `You're booked! Here are the details of your appointment:`,
+        [
+          `Date: ${day}`,
+          `Drop-off: ${appointmentTime.format(start)}`,
+          `Estimated finish: ${appointmentTime.format(end)} (about ${formatMinutes(lengthMinutes)})`,
+        ].join("\n"),
+      ];
+      if (vehicle) paragraphs.push(`Vehicle: ${vehicle}`);
+      paragraphs.push(
+        `${film}\n${quoteLines.join("\n")}`,
+        `Payments can be made in cash or in any of the ways listed here: ${paymentPageUrl()}`,
+        `Need to change your appointment? Reply to this email or reach us at ${CONTACT.email}.`,
+        `Herrera Tinting`,
+      );
+      return {
+        subject: `${recipientName}, your Herrera Tinting appointment is booked for ${day}`,
+        paragraphs,
+      };
+    }
+    case "reminder_day_before": {
+      if (!booking) throw new Error("The reminder_day_before email needs the booking details");
+      const start = new Date(booking.bookings.starts_at);
+      const { vehicle_year, vehicle_make, vehicle_model } = booking.quote_links.quote_requests;
+      const vehicle = [vehicle_year, formatProperNoun(vehicle_make ?? ""), formatProperNoun(vehicle_model ?? "")]
+        .filter(Boolean)
+        .join(" ");
+      return {
+        subject: `${recipientName}, see you tomorrow at ${appointmentTime.format(start)}`,
+        paragraphs: [
+          `Hi ${recipientName},`,
+          // "your vehicle" when the request has none on file (leads added by hand).
+          `A reminder that your ${vehicle || "vehicle"} is booked with Herrera Tinting tomorrow, ${appointmentDay.format(start)}, with drop-off at ${appointmentTime.format(start)}.`,
+          `Payments can be made in cash or in any of the ways listed here: ${paymentPageUrl()}`,
+          `Can't make it? Reply to this email or reach us at ${CONTACT.email} so we can free up the time.`,
+          `Herrera Tinting`,
+        ],
+      };
+    }
+    case "reminder_hour_before": {
+      if (!booking) throw new Error("The reminder_hour_before email needs the booking details");
+      const time = appointmentTime.format(new Date(booking.bookings.starts_at));
+      return {
+        // Short on purpose: read on a phone notification, maybe while they're already driving over.
+        subject: `${recipientName}, see you at ${time} today`,
+        paragraphs: [
+          `Hi ${recipientName},`,
+          `Just a reminder that your Herrera Tinting appointment is in about an hour, with drop-off at ${time}.`,
+          `Running late or can't make it? Call or text us at ${CONTACT.phoneDisplay}.`,
+          `Herrera Tinting`,
+        ],
+      };
+    }
+    case "review_request": {
+      // The review page's URL, passed in by the caller so it lives in one place.
+      if (!link) throw new Error("The review_request email needs a link");
+      return {
+        subject: `${recipientName}, how's your new tint?`,
+        paragraphs: [
+          `Hi ${recipientName},`,
+          `Thanks again for choosing Herrera Tinting. We hope you're enjoying your new tint!`,
+          `If you have a minute, a quick review helps a small local shop like ours more than you'd think:`,
+          link,
+          `Anything not right with your tint? Reply to this email or reach us at ${CONTACT.email} and we'll make it right.`,
+          `Herrera Tinting`,
+        ],
+      };
+    }
     default:
       throw new Error(`No email content for keyType "${keyType}"`);
   }
@@ -72,8 +231,13 @@ interface resendKeysProps {
 const resendKeys: Record<string, resendKeysProps> = {
     verify: {key: process.env.RESEND_API_KEY_VERIFY_EMAIL, message: "This is what you would see after submitting a quote, but still needing to verify email"},
     verified: {key: process.env.RESEND_API_KEY_QUOTE_RECEIVED, message: "Sent once the code is confirmed: the request is in, quote within 24 hours"},
-    send_quote_link: {key: process.env.RESEND_API_KEY_QUOTE_RECEIVED, message: "Sent once the quote has been locked and sent to the customer's email"},
-}
+    send_quote_link: {key: process.env.RESEND_API_KEY_SEND_QUOTE_LINK, message: "Sent once the quote has been locked and sent to the customer's email"},
+    send_booking_link: {key: process.env.RESEND_API_KEY_SEND_BOOKING_LINK, message: "Sent once the customer accepts a quote: the link to book their appointment"},
+    booking_confirmation: {key: process.env.RESEND_API_KEY_BOOKING_CONFIRMATION, message: "Sent once the customer books: appointment date and times, vehicle, film and the itemized quote"},
+    reminder_day_before: {key: process.env.RESEND_API_KEY_REMINDER_DAY_BEFORE, message: "Sent at 8:00 AM the day before the appointment: date, drop-off time and vehicle"},
+    reminder_hour_before: {key: process.env.RESEND_API_KEY_REMINDER_HOUR_BEFORE, message: "Sent 1 hour before the appointment: drop-off time"},
+    review_request: {key: process.env.RESEND_API_KEY_REVIEW_REQUEST, message: "Sent 1 week after a completed appointment: asks the customer for a review"},
+  }
 
 
 export async function sendEmail({
@@ -82,13 +246,15 @@ recipientName,
 keyType,
 link,
 code,
+booking,
 }:
-{   
+{
 recipient: string;
 recipientName: string;
 keyType: keyof typeof resendKeys;
 link?: string;
 code?: string;
+booking?: BookingEmailDetails; // the booking_confirmation and reminder emails use it
 }): Promise<boolean> { // true only when Resend accepted the email; every failure is logged here
 
     const key = resendKeys[keyType].key;
@@ -103,7 +269,7 @@ code?: string;
 
   try {
     // Inside the try so a buildEmail mistake (e.g. no code) returns false instead of crashing the caller.
-    const { subject, paragraphs } = buildEmail(keyType, { recipientName, code, link });
+    const { subject, paragraphs } = buildEmail(keyType, { recipientName, code, link, booking });
     const resend = new Resend(key);
     const { error } = await resend.emails.send({
       from,

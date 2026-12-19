@@ -14,6 +14,7 @@ export const CONTACT = {
   instagramHandle: "@HerreraTinting",
   instagramUrl: "https://www.instagram.com/herreratinting/",
   city: "Rohnert Park, CA",
+  reviewUrl: "https://www.google.com/search?hl=en-US&gl=us&q=Herreratinting&ludocid=2102259694522036830&lsig=AB86z5WytZ4yJ9VtRNaKRwUqy8A0#lrd=0x853fca1494ea0ab5:0x1d2cba0dcd9b725e,3,,,,"
 } as const;
 
 export const HOURS = [

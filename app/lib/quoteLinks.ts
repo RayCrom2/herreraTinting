@@ -35,3 +35,8 @@ export function bookingLinkUrl(token: string) {
   return `${siteUrl()}/book/${token}`;
 }
 
+// /payment is rewritten to public/payment.html in next.config.ts.
+export function paymentPageUrl() {
+  return `${siteUrl()}/payment`;
+}
+
