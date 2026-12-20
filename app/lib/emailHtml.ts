@@ -5,8 +5,9 @@
 // Email clients ignore <style> sheets and modern CSS, so everything is inline styles on
 // tables, the one layout every client (Gmail, Outlook, Apple Mail) renders the same.
 
-// One piece of an email's body. A string is a paragraph; "\n" inside it is a line break, and
-// **two asterisks** around words make them stand out (bold red in html, plain in text).
+// One piece of an email's body. A string is a paragraph; "\n" inside it is a line break,
+// **two asterisks** around words make them stand out (bold red in html, plain in text), and
+// [words](https://…) makes the words a link (in plain text: "words (https://…)").
 export type EmailBlock =
   | string
   | { button: string; url: string } // a red call-to-action button
@@ -58,16 +59,22 @@ export function escapeHtml(s: string): string {
 function paragraphHtml(text: string, email: string): string {
   const linkStyle = `color:${C.brandHi};text-decoration:underline;`;
   return escapeHtml(text)
-    // Ends on a non-punctuation character, so a sentence's final "." isn't part of the link.
-    .replace(/https?:\/\/[^\s<]*[^\s<.,;:!?)]/g, (url) => `<a href="${url}" style="${linkStyle}">${url}</a>`)
+    // [words](url) first, so the bare-URL rule below doesn't also turn its url into a second link.
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, `<a href="$2" style="${linkStyle}">$1</a>`)
+    // Bare URLs, except one already inside an href. Ends on a non-punctuation character,
+    // so a sentence's final "." isn't part of the link.
+    .replace(/(?<!href=")https?:\/\/[^\s<]*[^\s<.,;:!?)]/g, (url) => `<a href="${url}" style="${linkStyle}">${url}</a>`)
     .replaceAll(escapeHtml(email), (e) => `<a href="mailto:${e}" style="${linkStyle}">${e}</a>`)
     .replace(/\*\*(.+?)\*\*/g, `<strong style="color:${C.brandHi};font-weight:700;">$1</strong>`)
     .replace(/\n/g, "<br>");
 }
 
-// The ** markers only mean something in html; plain text and the inbox preview drop them.
+// The ** and [](…) markers only mean something in html; plain text and the inbox preview
+// drop the asterisks and spell a link out as "words (url)".
 function stripEmphasis(text: string): string {
-  return text.replace(/\*\*(.+?)\*\*/g, "$1");
+  return text
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, "$1 ($2)");
 }
 
 // Centered in the card: align="center" for Outlook, margin auto for everything else.

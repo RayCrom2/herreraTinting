@@ -73,6 +73,9 @@ function quoteReceipt(quote: BookingEmailDetails["quote_links"]["quotes"]): Emai
   };
 }
 
+// The shop's address as a Google Maps link, for the booking emails.
+const LOCATION_LINE = `**Location:** [${CONTACT.address}](${CONTACT.mapsUrl})`;
+
 // "2019 Honda Civic"; columns can be null for leads added by hand, so missing parts are left out.
 function vehicleName({ vehicle_year, vehicle_make, vehicle_model }: BookingEmailDetails["quote_links"]["quote_requests"]) {
   return [vehicle_year, formatProperNoun(vehicle_make ?? ""), formatProperNoun(vehicle_model ?? "")]
@@ -171,6 +174,7 @@ function buildEmail(
           `Drop-off: ${appointmentTime.format(start)}`,
           `Estimated finish: ${appointmentTime.format(end)} (about ${formatMinutes(lengthMinutes)})`,
         ].join("\n"),
+        LOCATION_LINE,
       ];
       if (vehicle) paragraphs.push(`Vehicle: ${vehicle}`);
       paragraphs.push(
@@ -195,6 +199,7 @@ function buildEmail(
           `Hi ${recipientName},`,
           // "your vehicle" when the request has none on file (leads added by hand).
           `A reminder that your ${vehicle || "vehicle"} is booked with Herrera Tinting tomorrow, ${appointmentDay.format(start)}, with drop-off at ${appointmentTime.format(start)}.`,
+          LOCATION_LINE,
           `Here's what we'll be doing:`,
           quoteReceipt(booking.quote_links.quotes),
           `Payments can be made in cash or in any of the ways listed on our payment page:`,
@@ -213,6 +218,7 @@ function buildEmail(
         paragraphs: [
           `Hi ${recipientName},`,
           `Just a reminder that your Herrera Tinting appointment is in about an hour, with drop-off at ${time}.`,
+          LOCATION_LINE,
           quoteReceipt(booking.quote_links.quotes),
           `Running late or can't make it? Call or text us at ${CONTACT.phoneDisplay}.`,
           `Herrera Tinting`,
