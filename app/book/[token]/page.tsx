@@ -32,6 +32,26 @@ import {
 } from "@/app/lib/booking";
 import SaveLink from "./SaveLink";
 import CancelBooking from "./CancelBooking";
+import { CONTACT } from "@/app/(site)/site";
+
+// The shop's address, linking to Google Maps for directions. Used in the summary cards.
+function LocationRow() {
+  return (
+    <>
+      <dt className="text-zinc-400">Location</dt>
+      <dd className="font-medium">
+        <a
+          href={CONTACT.mapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-red-400 underline hover:text-red-300"
+        >
+          {CONTACT.address}
+        </a>
+      </dd>
+    </>
+  );
+}
 
 export const metadata: Metadata = {
   title: "Book Your Herrera Tinting Appointment",
@@ -243,6 +263,7 @@ async function BookAppointment({
           <dd className="font-medium">
             {shopTimeFormat.format(new Date(booking.ends_at))}
           </dd>
+          <LocationRow />
           <dt className="text-zinc-400">Vehicle</dt>
           <dd className="font-medium">{vehicle}</dd>
           <dt className="text-zinc-400">Film Type</dt>
@@ -379,6 +400,7 @@ async function BookAppointment({
         </dd>
         <dt className="text-zinc-400">Takes about</dt>
         <dd className="font-medium">{formatMinutes(duration)}</dd>
+        <LocationRow />
       </dl>
       <SaveLink expiresOn={shopDayFormat.format(new Date(link.expires_at))} />
 

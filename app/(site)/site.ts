@@ -14,6 +14,9 @@ export const CONTACT = {
   instagramHandle: "@HerreraTinting",
   instagramUrl: "https://www.instagram.com/herreratinting/",
   city: "Rohnert Park, CA",
+  address: "7818 Adrian Dr, Rohnert Park, CA 94928",
+  // Opens Google Maps (app or web) on the shop's address, for directions.
+  mapsUrl: "https://www.google.com/maps/search/?api=1&query=7818+Adrian+Dr%2C+Rohnert+Park%2C+CA+94928",
   reviewUrl: "https://www.google.com/search?hl=en-US&gl=us&q=Herreratinting&ludocid=2102259694522036830&lsig=AB86z5WytZ4yJ9VtRNaKRwUqy8A0#lrd=0x853fca1494ea0ab5:0x1d2cba0dcd9b725e,3,,,,"
 } as const;
 
