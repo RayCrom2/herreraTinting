@@ -1,13 +1,19 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireStaff } from "../lib/dal";
 import { logout } from "../actions/auth";
-import { HomeIcon, CalendarIcon, AlarmClockIcon } from "./NavIcons";
+import StaffNav, { NavLinks } from "./StaffNav";
 
 // Reads the session, so it streams in at request time inside <Suspense>.
+// Only on wide screens (lg): at md the logo, links and log out already fill the row.
 async function StaffEmail() {
   const { email } = await requireStaff();
-  return <span className="hidden text-zinc-400 md:inline">{email}</span>;
+  return (
+    <span className="hidden max-w-56 truncate text-zinc-500 lg:inline">
+      {email}
+    </span>
+  );
 }
 
 export default function StaffLayout({
@@ -17,43 +23,38 @@ export default function StaffLayout({
 }) {
   return (
     <div className="min-h-screen text-zinc-100">
-      <header className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
-        <nav className="fixed inset-x-0 bottom-0 z-50 grid h-16 grid-cols-3 divide-x divide-zinc-800 border-t border-zinc-300 bg-black py-4 md:static md:flex md:h-auto md:items-center md:gap-6 md:divide-x-0 md:border-t-0 md:bg-transparent md:py-0">
-          <Link
-            href="/staff/bookings"
-            className="font-semibold hover:text-red-400 max-md:flex max-md:justify-center"
-          >
-            <CalendarIcon className="h-6 w-6 md:hidden" />
-            <span className="max-md:hidden">Calendar</span>
-          </Link>
+      <header className="flex items-center gap-6 border-b border-zinc-800 px-4 py-3">
+        <Link
+          href="/staff"
+          className="flex shrink-0 items-center gap-2.5 font-semibold"
+        >
+          <Image
+            src="/images/logo.webp"
+            alt=""
+            width={28}
+            height={28}
+            className="size-7 rounded-md object-cover"
+          />
+          <span>
+            Herrera Tinting{" "}
+            <span className="font-normal text-zinc-500">Staff</span>
+          </span>
+        </Link>
 
-          <span className="max-md:hidden">※</span>
-          <Link
-            href="/staff"
-            className="font-semibold hover:text-red-400 max-md:flex max-md:justify-center"
-          >
-            <HomeIcon className="h-6 w-6 md:hidden" />
-            <span className="max-md:hidden">Quotes</span>
-          </Link>
+        {/* usePathname suspends on pages with an unknown dynamic param (a quote's id),
+            so the fallback shows the same links with none marked active. */}
+        <Suspense fallback={<NavLinks pathname={null} />}>
+          <StaffNav />
+        </Suspense>
 
-          <span className="max-md:hidden">※</span>
-          <Link
-            href="/staff/time-off"
-            className="font-semibold hover:text-red-400 max-md:flex max-md:justify-center"
-          >
-            <AlarmClockIcon className="h-6 w-6 md:hidden" />
-            <span className="max-md:hidden">Time Off</span>
-          </Link>
-        </nav>
-
-        <div className="flex items-center gap-4 text-sm ml-auto">
+        <div className="ml-auto flex items-center gap-4 text-sm">
           <Suspense fallback={null}>
             <StaffEmail />
           </Suspense>
           <form action={logout}>
             <button
               type="submit"
-              className="text-red-400 hover:underline cursor-pointer"
+              className="cursor-pointer rounded-md border border-zinc-700 px-3 py-1.5 text-zinc-300 transition-colors hover:border-red-500 hover:text-red-400"
             >
               Log out
             </button>
