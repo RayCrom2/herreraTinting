@@ -236,11 +236,6 @@ export default function BookingDetails({
               bookingId={booking.id}
               startsAt={booking.starts_at}
               endsAt={booking.ends_at}
-              customer={{
-                first_name: request.first_name,
-                last_name: request.last_name,
-                email: request.email,
-              }}
               schedule={schedule}
               closedDays={closedDays}
             />

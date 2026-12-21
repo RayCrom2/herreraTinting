@@ -52,18 +52,12 @@ export default function RescheduleBooking({
   bookingId,
   startsAt,
   endsAt,
-  customer,
   schedule,
   closedDays,
 }: {
   bookingId: string;
   startsAt: string; // timestamptz as ISO text
   endsAt: string;
-  customer: {
-    first_name: string;
-    last_name: string | null;
-    email: string | null;
-  };
   schedule: ScheduleByDate; // upcoming scheduled jobs by shop date, this one included
   closedDays: string[];
 }) {

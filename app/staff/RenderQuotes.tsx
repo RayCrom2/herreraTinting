@@ -9,6 +9,7 @@ import {
   shopDateFormat,
   sectionLabels,
 } from "@/app/lib/quote";
+import { ACTIVE_BOOKING_STATUSES } from "@/app/lib/booking";
 import { useState } from "react";
 
 export default function RenderQuote({ requests }: { requests: Request[] }) {
@@ -16,8 +17,10 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
     "all",
     "open (verified)",
     "open (not verified)",
+    "open (all)",
     "sent",
-    // "accepted",
+    "accepted",
+    "booked",
     // "expired",
     // "declined",
   ];
@@ -33,10 +36,26 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
       : requests.filter((r) => {
           if (selectedOption.toLowerCase() === "open (verified)") {
             return r.replied_at === null && r.confirmed_at !== null;
-          } else if (selectedOption.toLowerCase() === "sent") {
-            return r.replied_at !== null && r.confirmed_at !== null;
           } else if (selectedOption.toLowerCase() === "open (not verified)") {
             return r.replied_at === null && r.confirmed_at === null;
+          } else if (selectedOption.toLowerCase() === "open (all)") {
+            return r.replied_at === null;
+          } else if (selectedOption.toLowerCase() === "sent") {
+            return r.replied_at !== null && r.confirmed_at !== null;
+          } else if (selectedOption.toLowerCase() === "accepted") {
+            return r.quotes.some((q) =>
+              q.quote_links.some((l) => l.accepted_quote_id !== null),
+            );
+          } else if (selectedOption.toLowerCase() === "booked") {
+            return r.quotes.some((q) =>
+              q.quote_links.some((l) =>
+                l.booking_links.some(
+                  (b) =>
+                    b.bookings !== null &&
+                    ACTIVE_BOOKING_STATUSES.includes(b.bookings.status),
+                ),
+              ),
+            );
           }
           return false;
         });
