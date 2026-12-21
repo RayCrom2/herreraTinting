@@ -88,7 +88,12 @@ export async function rescheduleBooking(
   // status = 'scheduled' again here: if it was cancelled since the read, nothing changes.
   const { data: updated, error } = await supabase
     .from("bookings")
-    .update({ starts_at: startsAt, ends_at: endsAt })
+    .update({ 
+      starts_at: startsAt, 
+      ends_at: endsAt, 
+      reminder_day_before_sent_at: null,
+      reminder_hour_before_sent_at: null,
+      review_request_sent_at: null})
     .eq("id", bookingId)
     .eq("status", "scheduled")
     .select("id")
