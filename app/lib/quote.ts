@@ -1,3 +1,5 @@
+import type { BookingStatus } from "@/app/lib/booking";
+
 export type FormState = {
   success: boolean;
   errors: Record<string, string>;
@@ -99,7 +101,7 @@ export function formatMinutes(total: number) {
   return `${hours} hours ${minutes} minutes`;
 }
 
-export function formatProperNoun(s: string) {
+export function formatProperNoun(s: string | null | undefined) {
   if (!s) return;
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -144,25 +146,32 @@ export const shopDateFormat = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
 });
 
+// One row from the staff quotes list query in app/staff/page.tsx. Keep the nesting in sync with its select.
 export type Request = {
- id: string,
- created_at: string,
- first_name: string,
- last_name: string,
- email: string | null,
- vehicle_type: string | null,
- vehicle_year: string,
- vehicle_make: string,
- vehicle_model: string,
- removal_request: string,
- replied_at?: string,
- confirmed_at?: string,
- quotes: {
- film_type: string | null,
- quote_items: {
- section: string,
- }[],
- }[],
+  id: string;
+  created_at: string;
+  first_name: string;
+  last_name: string | null;
+  email: string | null;
+  vehicle_type: string | null;
+  vehicle_year: number | null;
+  vehicle_make: string | null;
+  vehicle_model: string | null;
+  removal_request: string | null;
+  replied_at: string | null;
+  confirmed_at: string | null;
+  quotes: {
+    film_type: string | null;
+    quote_items: { section: string }[];
+    quote_links: {
+      accepted_quote_id: string | null;
+      // One booking per link at most (booking_link_id is unique), so an object, not an array.
+      // null while the link is active or revoked, since nothing was booked with it.
+      booking_links: {
+        bookings: { status: BookingStatus } | null;
+      }[];
+    }[];
+  }[];
 };
 
 export type Price = {
