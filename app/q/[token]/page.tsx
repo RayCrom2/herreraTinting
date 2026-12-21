@@ -47,7 +47,8 @@ async function CustomerQuote({
   if (!TOKEN.test(token)) notFound();
 
   // Customers aren't logged in, so this reads with the secret key. Select only what the customer
-  // may see: totals and per-window prices for each film, never staff notes.
+  // may see: totals and per-window prices for each film, and staff_note, which staff write
+  // for the customer ("Note To Customer" on the pricing form).
   // quote_links!inner + the token_hash filter returns only the request this link belongs to.
   const { data: request, error } = await admin
     .from("quote_requests")
@@ -71,6 +72,8 @@ async function CustomerQuote({
 
   await connection(); // the expiry check reads the current time, so it must run per request
   const quotes = sortByFilm(request.quotes);
+  // One note per request, saved onto every quote, so any quote's copy will do.
+  const staffNote = request.quotes[0]?.staff_note?.trim();
 
   if (link.status === "active" && isLinkExpired(link.expires_at)) {
     return (
@@ -95,6 +98,16 @@ async function CustomerQuote({
         <p className="mt-6 rounded-lg border border-emerald-700 bg-emerald-950/40 px-4 py-3 text-emerald-300">
           Thanks! We&apos;ll email you shortly to schedule your appointment.
         </p>
+      )}
+
+      {staffNote && (
+        <div className="mt-6 rounded-xl border border-zinc-800 border-l-4 border-l-red-600 bg-zinc-950 px-4 py-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-red-400">
+            A note from us
+          </p>
+          {/* pre-line keeps the line breaks staff typed; React escapes the text itself. */}
+          <p className="mt-1 whitespace-pre-line text-zinc-200">{staffNote}</p>
+        </div>
       )}
 
       <ul className="mt-8 space-y-4">

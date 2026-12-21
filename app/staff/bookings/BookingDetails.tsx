@@ -195,7 +195,8 @@ export default function BookingDetails({
             )}
             {quote.staff_note && (
               <div className="mt-4">
-                <p className={heading}>Staff note</p>
+                {/* Shown to the customer on their quote page and in the quote email. */}
+                <p className={heading}>Note to customer</p>
                 <p className="mt-1 whitespace-pre-line wrap-break-word text-zinc-300">
                   {quote.staff_note}
                 </p>
