@@ -12,7 +12,8 @@ export type EmailBlock =
   | string
   | { button: string; url: string } // a red call-to-action button
   | { code: string }                // a verification code, shown large
-  | { receipt: Receipt };           // the itemized quote, as a small receipt
+  | { receipt: Receipt }            // the itemized quote, as a small receipt
+  | { note: string };               // staff's note to the customer, in a card
 
 // One line of a receipt. `free` lines (the lifetime warranty) show "FREE" in green.
 export type ReceiptRow = { label: string; detail?: string; amount: string; free?: boolean };
@@ -131,6 +132,17 @@ function receiptText({ heading, rows, total }: Receipt): string {
   return [heading, ...lines, `Total: ${total}`].join("\n");
 }
 
+// Staff's note, in a card with a red edge like the quote page's. Escaped and shown as typed:
+// no ** or [](…) handling, so whatever staff write can't turn into formatting or links.
+function noteHtml(note: string): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px;border:1px solid ${C.line};border-left:4px solid ${C.brand};border-radius:10px;background:${C.page};">
+  <tr><td style="padding:14px 18px;">
+    <p style="margin:0 0 6px;font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${C.brandHi};">A note from us</p>
+    <p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.6;color:${C.fg};">${escapeHtml(note).replace(/\n/g, "<br>")}</p>
+  </td></tr>
+</table>`;
+}
+
 // One outlined pill in the quick-links row. inline-block, so the row wraps on a narrow phone.
 function quickLinkHtml(label: string, href: string): string {
   return `<a href="${escapeHtml(href)}" style="display:inline-block;margin:0 4px 8px;padding:9px 16px;border:1px solid ${C.brand};border-radius:999px;font-family:${FONT};font-size:13px;font-weight:600;color:${C.fg};text-decoration:none;">${escapeHtml(label)}</a>`;
@@ -152,6 +164,7 @@ export function renderEmailHtml({
       }
       if ("button" in block) return buttonHtml(block.button, block.url);
       if ("receipt" in block) return receiptHtml(block.receipt);
+      if ("note" in block) return noteHtml(block.note);
       return codeHtml(block.code);
     })
     .join("\n");
@@ -211,6 +224,7 @@ export function renderEmailText(blocks: EmailBlock[]): string {
       if (typeof block === "string") return stripEmphasis(block);
       if ("button" in block) return block.url;
       if ("receipt" in block) return receiptText(block.receipt);
+      if ("note" in block) return `A note from us:\n${block.note}`;
       return block.code;
     })
     .join("\n\n");

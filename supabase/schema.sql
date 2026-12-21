@@ -723,7 +723,7 @@ alter table bookings
 -- default: without this, marking fails with 42501 and every run re-sends the same reminder.
 grant update on public.bookings to service_role;
 
--- 22. The schedule that runs the reminders route: every 10 minutes, Supabase calls
+-- 22. The schedule that runs the reminders route: every 15 minutes, Supabase calls
 --     /api/cron/reminders with CRON_SECRET (kept in Vault as 'cron_secret').
 --     Left commented out on purpose: running it on any database other than production
 --     (a local or second copy) would start emailing real customers. Run it by hand, once,
@@ -732,7 +732,7 @@ grant update on public.bookings to service_role;
 --
 -- select cron.schedule(
 --   'send-reminder-emails',
---   '*/10 * * * *',   -- every 10 minutes, UTC; the route works out shop time itself
+--   '*/15 * * * *',   -- every 15 minutes, UTC; the route works out shop time itself
 --   $$
 --   select net.http_get(
 --     url := 'https://herrera-tinting.vercel.app/api/cron/reminders',

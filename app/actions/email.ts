@@ -93,7 +93,8 @@ function buildEmail(
     code,
     link,
     booking,
-  }: { recipientName: string; code?: string; link?: string; booking?: BookingEmailDetails },
+    note,
+  }: { recipientName: string; code?: string; link?: string; booking?: BookingEmailDetails; note?: string },
 ): EmailContent {
   switch (keyType) {
     case "verify": {
@@ -131,16 +132,21 @@ function buildEmail(
     }
     case "send_quote_link": {
       if (!link) throw new Error("The send_quote_link email needs a link");
+      const paragraphs: EmailBlock[] = [
+        `Hi ${recipientName},`,
+        `Your quote from **Herrera Tinting** is ready. Open the link below to see your options and pricing, and pick the one you'd like:`,
+      ];
+      // Staff's "Note To Customer" from the pricing form, the same note the quote page shows.
+      if (note) paragraphs.push({ note });
+      paragraphs.push(
+        { button: "View your quote", url: link },
+        `The link works for **14 days**. Once you accept, you'll be able to book your appointment.`,
+        `Questions about your quote? Reply to this email or reach us at ${CONTACT.email}.`,
+        `Herrera Tinting`,
+      );
       return {
         subject: `${recipientName}, your Herrera Tinting quote is ready`,
-        paragraphs: [
-          `Hi ${recipientName},`,
-          `Your quote from **Herrera Tinting** is ready. Open the link below to see your options and pricing, and pick the one you'd like:`,
-          { button: "View your quote", url: link },
-          `The link works for **14 days**. Once you accept, you'll be able to book your appointment.`,
-          `Questions about your quote? Reply to this email or reach us at ${CONTACT.email}.`,
-          `Herrera Tinting`,
-        ],
+        paragraphs,
       };
     }
     case "send_booking_link": {
@@ -283,6 +289,7 @@ keyType,
 link,
 code,
 booking,
+note,
 }:
 {
 recipient: string;
@@ -291,6 +298,7 @@ keyType: keyof typeof resendKeys;
 link?: string;
 code?: string;
 booking?: BookingEmailDetails; // the booking_confirmation and reminder emails use it
+note?: string; // staff's note to the customer; only the send_quote_link email uses it
 }): Promise<boolean> { // true only when Resend accepted the email; every failure is logged here
 
     const key = resendKeys[keyType].key;
@@ -305,7 +313,7 @@ booking?: BookingEmailDetails; // the booking_confirmation and reminder emails u
 
   try {
     // Inside the try so a buildEmail mistake (e.g. no code) returns false instead of crashing the caller.
-    const { subject, paragraphs } = buildEmail(keyType, { recipientName, code, link, booking });
+    const { subject, paragraphs } = buildEmail(keyType, { recipientName, code, link, booking, note });
     const resend = new Resend(key);
     const { error } = await resend.emails.send({
       from,

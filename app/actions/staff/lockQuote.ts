@@ -46,7 +46,8 @@ export async function lockQuote(_prevState: LockState, formData: FormData): Prom
   // Read from the database, never from the caller, so the link only goes to the request's own address.
   const { data: req, error: reqError } = await supabase
     .from("quote_requests")
-    .select("first_name, email, confirmed_at")
+    // quotes(staff_note): the note is saved onto every quote of the request, so any copy will do.
+    .select("first_name, email, confirmed_at, quotes ( staff_note )")
     .eq("id", requestId)
     .maybeSingle();
 
@@ -58,7 +59,8 @@ export async function lockQuote(_prevState: LockState, formData: FormData): Prom
   if (!req.email || !req.confirmed_at) {
     return { status: "locked", message: "Email missing or is not verified, copy the link and manually send to the customer.", url };
   }
-  const sent = await sendEmail({ recipient: req.email, recipientName: req.first_name, keyType: "send_quote_link", link: url });
+  const note = req.quotes[0]?.staff_note?.trim() || undefined; // blank note: no note card
+  const sent = await sendEmail({ recipient: req.email, recipientName: req.first_name, keyType: "send_quote_link", link: url, note });
 
   if (!sent) {
     return { status: "locked", message: "Email was unable to send, copy the link and manually send to the customer.", url };
