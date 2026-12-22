@@ -110,7 +110,7 @@ function buildEmail(
         paragraphs.push(`Closed the page already? Confirm here instead: ${link}`);
       }
       paragraphs.push(
-        `Didn't request a quote? You can ignore this email; nothing happens unless the code is entered. If you keep getting these, let us know at ${CONTACT.email}.`,
+        `Didn't request a quote? You can ignore this email; nothing happens unless the code is entered. If you keep getting these, call or text us at ${CONTACT.phoneDisplay}.`,
         `Herrera Tinting`,
       );
       return {
@@ -125,7 +125,7 @@ function buildEmail(
         paragraphs: [
           `Hi ${recipientName},`,
           `Thanks for confirming your email. Your quote request is in, and you can expect your quote from us within 24 hours.`,
-          `Questions in the meantime? Reply to this email or reach us at ${CONTACT.email}.`,
+          `Questions in the meantime? Call or text us at ${CONTACT.phoneDisplay}.`,
           `Herrera Tinting`,
         ],
       };
@@ -141,7 +141,7 @@ function buildEmail(
       paragraphs.push(
         { button: "View your quote", url: link },
         `The link works for **14 days**. Once you accept, you'll be able to book your appointment.`,
-        `Questions about your quote? Reply to this email or reach us at ${CONTACT.email}.`,
+        `Questions about your quote? Call or text us at ${CONTACT.phoneDisplay}.`,
         `Herrera Tinting`,
       );
       return {
@@ -158,7 +158,7 @@ function buildEmail(
           `Thanks for accepting your quote. If you didn't finish booking, you can pick your appointment time here:`,
           { button: "Book your appointment", url: link },
           `The link works for **14 days** and can be used once.`,
-          `Questions? Reply to this email or reach us at ${CONTACT.email}.`,
+          `Questions? Call or text us at ${CONTACT.phoneDisplay}.`,
           `Herrera Tinting`,
         ],
       };
@@ -187,7 +187,7 @@ function buildEmail(
         quoteReceipt(booking.quote_links.quotes),
         `Payments can be made in cash or in any of the ways listed on our payment page:`,
         { button: "Payment options", url: paymentPageUrl() },
-        `Need to change your appointment? Reply to this email or reach us at ${CONTACT.email}.`,
+        `Need to change your appointment? Call or text us at ${CONTACT.phoneDisplay}.`,
         `Herrera Tinting`,
       );
       return {
@@ -210,7 +210,7 @@ function buildEmail(
           quoteReceipt(booking.quote_links.quotes),
           `Payments can be made in cash or in any of the ways listed on our payment page:`,
           { button: "Payment options", url: paymentPageUrl() },
-          `Can't make it? Reply to this email or reach us at ${CONTACT.email} so we can free up the time.`,
+          `Can't make it? Call or text us at ${CONTACT.phoneDisplay} so we can free up the time.`,
           `Herrera Tinting`,
         ],
       };
@@ -241,7 +241,7 @@ function buildEmail(
           `Thanks again for choosing Herrera Tinting. We hope you're enjoying your new tint!`,
           `If you have a minute, a quick review helps a small local shop like ours more than you'd think:`,
           { button: "Leave a review", url: link },
-          `Anything not right with your tint? Reply to this email or reach us at ${CONTACT.email} and we'll make it right.`,
+          `Anything not right with your tint? Call or text us at ${CONTACT.phoneDisplay} and we'll make it right.`,
           `Herrera Tinting`,
         ],
       };
