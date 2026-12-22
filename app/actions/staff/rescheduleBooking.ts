@@ -13,8 +13,9 @@ import {
 } from "../../lib/schedule";
 import {  } from "../../lib/schedule";
 
-// Moves a booking to a new shop date and start time, keeping its length. Status stays
-// 'scheduled'; only starts_at and ends_at change. Bound with the booking id in RescheduleBooking.
+// Moves a booking to a new shop date and start time, keeping its length. A scheduled,
+// cancelled or no-show booking can be moved; it comes out 'scheduled' with its reminder and
+// review emails reset. Bound with the booking id in RescheduleBooking.
 export async function rescheduleBooking(
   bookingId: string,
   _prevState: RescheduleState,
@@ -71,7 +72,7 @@ export async function rescheduleBooking(
     return { status: "error", message: "Something went wrong. Please try again." };
   }
   if (!booking) {
-    return { status: "error", message: "Booking not found or no longer scheduled." };
+    return { status: "error", message: "Booking not found or can't be rescheduled." };
   }
 
   const durationMinutes =
@@ -85,7 +86,8 @@ export async function rescheduleBooking(
   const startsAt = shopTimeToIso(newDate, newMinutes);
   const endsAt = shopTimeToIso(newDate, newMinutes + durationMinutes);
 
-  // status = 'scheduled' again here: if it was cancelled since the read, nothing changes.
+  // Same statuses again here: if the job was started or completed since the read, nothing
+  // changes. The exclude constraint checks the new time, since the row comes out 'scheduled'.
   const { data: updated, error } = await supabase
     .from("bookings")
     .update({ 
@@ -109,7 +111,7 @@ export async function rescheduleBooking(
     return { status: "error", message: "Something went wrong. Please try again." };
   }
   if (!updated) {
-    return { status: "error", message: "Booking not found or no longer scheduled." };
+    return { status: "error", message: "Booking not found or can't be rescheduled." };
   }
 
   // Re-render the calendar and the open details panel with the new time.
