@@ -63,7 +63,7 @@ export async function rescheduleBooking(
     .from("bookings")
     .select("starts_at, ends_at")
     .eq("id", bookingId)
-    .eq("status", "scheduled")
+    .in("status", ["scheduled", "cancelled", "no_show"])
     .maybeSingle<{ starts_at: string; ends_at: string }>();
 
   if (loadError) {
@@ -91,11 +91,12 @@ export async function rescheduleBooking(
     .update({ 
       starts_at: startsAt, 
       ends_at: endsAt, 
+      status: "scheduled",
       reminder_day_before_sent_at: null,
       reminder_hour_before_sent_at: null,
       review_request_sent_at: null})
     .eq("id", bookingId)
-    .eq("status", "scheduled")
+    .in("status", ["scheduled", "cancelled", "no_show"])
     .select("id")
     .maybeSingle();
 
