@@ -11,8 +11,8 @@ import {
 import {
   shopDayFormat,
   shopTimeFormat,
-  shopToday,
-  toShopTime,
+  // shopToday, // for canStart, hidden for now
+  // toShopTime,
 } from "@/app/lib/schedule";
 import type { BookingDetail, ScheduleByDate } from "./calendar";
 import DisplayTintCondition from "../components/DisplayTintCondition";
@@ -51,11 +51,11 @@ export default function BookingDetails({
   const currentStatus = booking.status;
   // Same rules as changeBookingStatus, so buttons that would be refused aren't shown:
   // in-progress only on the booking's own day (shop time); no-show once drop-off has passed.
-  const isToday = toShopTime(booking.starts_at).date === shopToday();
+  // const isToday = toShopTime(booking.starts_at).date === shopToday();
   const hasStarted = new Date(booking.starts_at) <= new Date();
-  const canStart = currentStatus === "scheduled" && isToday;
+  // const canStart = currentStatus === "scheduled" && isToday;
   const canNoShow = currentStatus === "scheduled" && hasStarted;
-  const canComplete = currentStatus === "in_progress"; // any day, to catch up
+  // const canComplete = currentStatus === "in_progress"; // any day, to catch up
 
   const start = new Date(booking.starts_at);
   const end = new Date(booking.ends_at);
@@ -202,7 +202,8 @@ export default function BookingDetails({
                 </p>
               </div>
             )}
-            {(canNoShow || canStart) && (
+            {/* In-progress and completed buttons hidden for now; restore canStart here too. */}
+            {canNoShow /* || canStart */ && (
               // One equal column per button shown, so a lone button still fills the row.
               <div className="grid grid-flow-col auto-cols-fr gap-2">
                 {canNoShow && (
@@ -213,24 +214,24 @@ export default function BookingDetails({
                     className="w-full rounded-full border border-orange-500 text-orange-500"
                   />
                 )}
-                {canStart && (
+                {/* {canStart && (
                   <ChangeStatus
                     bookingId={booking.id}
                     newStatus="in_progress"
                     label="Mark as In-Progress"
                     className="w-full rounded-full border border-yellow-300 text-yellow-300"
                   />
-                )}
+                )} */}
               </div>
             )}
-            {canComplete && (
+            {/* {canComplete && (
               <ChangeStatus
                 bookingId={booking.id}
                 newStatus="completed"
                 label="Mark as Complete"
                 className="w-full rounded-full border border-green-300 text-green-300"
               />
-            )}
+            )} */}
 
             <RescheduleBooking
               bookingId={booking.id}

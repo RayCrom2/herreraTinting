@@ -20,6 +20,7 @@ export type BookingEmailDetails = {
   quote_links: {
     quote_requests: {
       first_name: string;
+      last_name?: string | null; // only bookAppointment selects it, for the owner email
       email: string | null;
       vehicle_make: string | null;
       vehicle_model: string | null;
@@ -83,6 +84,11 @@ function vehicleName({ vehicle_year, vehicle_make, vehicle_model }: BookingEmail
     .join(" ");
 }
 
+// "Maria Lopez" for the owner emails; last_name is null for leads added by hand.
+export function customerFullName(first_name: string, last_name?: string | null) {
+  return [first_name, last_name ?? ""].map(formatProperNoun).filter(Boolean).join(" ");
+}
+
 // The words of each email, by keyType. Sent as both plain text and html (app/lib/emailHtml.ts);
 // the html escapes every value, so customer-typed text (their name) can't inject markup.
 // A { button } block is a red button in html and its bare URL in plain text.
@@ -94,7 +100,15 @@ function buildEmail(
     link,
     booking,
     note,
-  }: { recipientName: string; code?: string; link?: string; booking?: BookingEmailDetails; note?: string },
+    startsAt,
+  }: {
+    recipientName: string;
+    code?: string;
+    link?: string;
+    booking?: BookingEmailDetails;
+    note?: string;
+    startsAt?: string;
+  },
 ): EmailContent {
   switch (keyType) {
     case "verify": {
@@ -110,7 +124,7 @@ function buildEmail(
         paragraphs.push(`Closed the page already? Confirm here instead: ${link}`);
       }
       paragraphs.push(
-        `Didn't request a quote? You can ignore this email; nothing happens unless the code is entered. If you keep getting these, let us know at ${CONTACT.email}.`,
+        `Didn't request a quote? You can ignore this email; nothing happens unless the code is entered. If you keep getting these, call or text us at ${CONTACT.phoneDisplay}.`,
         `Herrera Tinting`,
       );
       return {
@@ -125,7 +139,7 @@ function buildEmail(
         paragraphs: [
           `Hi ${recipientName},`,
           `Thanks for confirming your email. Your quote request is in, and you can expect your quote from us within 24 hours.`,
-          `Questions in the meantime? Reply to this email or reach us at ${CONTACT.email}.`,
+          `Questions in the meantime? Call or text us at ${CONTACT.phoneDisplay}.`,
           `Herrera Tinting`,
         ],
       };
@@ -141,7 +155,7 @@ function buildEmail(
       paragraphs.push(
         { button: "View your quote", url: link },
         `The link works for **14 days**. Once you accept, you'll be able to book your appointment.`,
-        `Questions about your quote? Reply to this email or reach us at ${CONTACT.email}.`,
+        `Questions about your quote? Call or text us at ${CONTACT.phoneDisplay}.`,
         `Herrera Tinting`,
       );
       return {
@@ -158,7 +172,7 @@ function buildEmail(
           `Thanks for accepting your quote. If you didn't finish booking, you can pick your appointment time here:`,
           { button: "Book your appointment", url: link },
           `The link works for **14 days** and can be used once.`,
-          `Questions? Reply to this email or reach us at ${CONTACT.email}.`,
+          `Questions? Call or text us at ${CONTACT.phoneDisplay}.`,
           `Herrera Tinting`,
         ],
       };
@@ -187,7 +201,7 @@ function buildEmail(
         quoteReceipt(booking.quote_links.quotes),
         `Payments can be made in cash or in any of the ways listed on our payment page:`,
         { button: "Payment options", url: paymentPageUrl() },
-        `Need to change your appointment? Reply to this email or reach us at ${CONTACT.email}.`,
+        `Need to change your appointment? Call or text us at ${CONTACT.phoneDisplay}.`,
         `Herrera Tinting`,
       );
       return {
@@ -210,7 +224,7 @@ function buildEmail(
           quoteReceipt(booking.quote_links.quotes),
           `Payments can be made in cash or in any of the ways listed on our payment page:`,
           { button: "Payment options", url: paymentPageUrl() },
-          `Can't make it? Reply to this email or reach us at ${CONTACT.email} so we can free up the time.`,
+          `Can't make it? Call or text us at ${CONTACT.phoneDisplay} so we can free up the time.`,
           `Herrera Tinting`,
         ],
       };
@@ -241,9 +255,39 @@ function buildEmail(
           `Thanks again for choosing Herrera Tinting. We hope you're enjoying your new tint!`,
           `If you have a minute, a quick review helps a small local shop like ours more than you'd think:`,
           { button: "Leave a review", url: link },
-          `Anything not right with your tint? Reply to this email or reach us at ${CONTACT.email} and we'll make it right.`,
+          `Anything not right with your tint? Call or text us at ${CONTACT.phoneDisplay} and we'll make it right.`,
           `Herrera Tinting`,
         ],
+      };
+    }
+    // The owner_* emails go to the shop (notifyOwner), so recipientName is the customer's name.
+    case "owner_booking": {
+      if (!booking) throw new Error("The owner_booking email needs the booking details");
+      const start = new Date(booking.bookings.starts_at);
+      const end = new Date(booking.bookings.ends_at);
+      const day = appointmentDay.format(start);
+      const vehicle = vehicleName(booking.quote_links.quote_requests);
+      return {
+        subject: `New booking: ${recipientName}, ${day} at ${appointmentTime.format(start)}`,
+        paragraphs: [
+          `**${recipientName}** is scheduled for ${day}.`,
+          [
+            `Vehicle: ${vehicle || "not on file"}`,
+            `Drop-off: ${appointmentTime.format(start)}`,
+            `Estimated finish: ${appointmentTime.format(end)}`,
+          ].join("\n"),
+          quoteReceipt(booking.quote_links.quotes),
+        ],
+      };
+    }
+    case "owner_cancellation": {
+      if (!startsAt) throw new Error("The owner_cancellation email needs the appointment's start time");
+      const start = new Date(startsAt);
+      const day = appointmentDay.format(start);
+      const time = appointmentTime.format(start);
+      return {
+        subject: `Cancelled: ${recipientName}, ${day} at ${time}`,
+        paragraphs: [`**${recipientName}** cancelled their appointment for ${day} at ${time}.`],
       };
     }
     default:
@@ -279,6 +323,8 @@ const resendKeys: Record<string, resendKeysProps> = {
     reminder_day_before: {key: process.env.RESEND_API_KEY_REMINDER_DAY_BEFORE, message: "Sent at 8:00 AM the day before the appointment: date, drop-off time and vehicle"},
     reminder_hour_before: {key: process.env.RESEND_API_KEY_REMINDER_HOUR_BEFORE, message: "Sent 1 hour before the appointment: drop-off time"},
     review_request: {key: process.env.RESEND_API_KEY_REVIEW_REQUEST, message: "Sent 1 week after a completed appointment: asks the customer for a review"},
+    owner_booking: {key: process.env.RESEND_API_KEY_OWNER_BOOKING_NOTIFICATION, message: "Sent to the owner when a customer books: who, when, vehicle and the itemized quote"},
+    owner_cancellation: {key: process.env.RESEND_API_KEY_OWNER_CANCELLATION_NOTIFICATION, message: "Sent to the owner when a customer cancels: who and the date/time they were booked"},
   }
 
 
@@ -290,6 +336,7 @@ link,
 code,
 booking,
 note,
+startsAt,
 }:
 {
 recipient: string;
@@ -299,6 +346,7 @@ link?: string;
 code?: string;
 booking?: BookingEmailDetails; // the booking_confirmation and reminder emails use it
 note?: string; // staff's note to the customer; only the send_quote_link email uses it
+startsAt?: string; // the cancelled appointment's start; only the owner_cancellation email uses it
 }): Promise<boolean> { // true only when Resend accepted the email; every failure is logged here
 
     const key = resendKeys[keyType].key;
@@ -313,7 +361,7 @@ note?: string; // staff's note to the customer; only the send_quote_link email u
 
   try {
     // Inside the try so a buildEmail mistake (e.g. no code) returns false instead of crashing the caller.
-    const { subject, paragraphs } = buildEmail(keyType, { recipientName, code, link, booking, note });
+    const { subject, paragraphs } = buildEmail(keyType, { recipientName, code, link, booking, note, startsAt });
     const resend = new Resend(key);
     const { error } = await resend.emails.send({
       from,
@@ -324,7 +372,12 @@ note?: string; // staff's note to the customer; only the send_quote_link email u
       // Both bodies: inboxes show the html; the text is for clients that can't, and spam
       // filters trust an email more when it carries both.
       text: renderEmailText(paragraphs),
-      html: renderEmailHtml({ subject, blocks: paragraphs, links: emailLinks() }),
+      html: renderEmailHtml({
+        subject,
+        blocks: paragraphs,
+        links: emailLinks(),
+        toOwner: keyType.startsWith("owner_"), // no "Need help?" links in the shop's own emails
+      }),
     });
     if (error) {
       console.error("[confirmation] Resend returned an error:", error);
@@ -335,4 +388,24 @@ note?: string; // staff's note to the customer; only the send_quote_link email u
     console.error("[confirmation] Send threw:", cause);
     return false;
   }
+}
+
+// The shop's own copy of a booking or cancellation, sent to OWNER_EMAIL.
+export async function notifyOwner({
+  keyType,
+  customerName,
+  booking,
+  startsAt,
+}: {
+  keyType: "owner_booking" | "owner_cancellation";
+  customerName: string;
+  booking?: BookingEmailDetails;
+  startsAt?: string;
+}): Promise<boolean> {
+  const owner = process.env.OWNER_EMAIL;
+  if (!owner) {
+    console.error(`[owner] OWNER_EMAIL isn't set, so the ${keyType} email wasn't sent`);
+    return false;
+  }
+  return sendEmail({ recipient: owner, recipientName: customerName, keyType, booking, startsAt });
 }

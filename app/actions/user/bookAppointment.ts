@@ -4,7 +4,7 @@ import { supabase } from "../../lib/supabase/admin";
 import { hashToken, TOKEN } from "../../lib/quoteLinks";
 import { BOOKING_DATE } from "../../lib/validation";
 import { appointmentSlotsByDay, earliestBookableDate, latestBookableDate} from "../../lib/schedule";
-import { sendEmail, type BookingEmailDetails } from "../email";
+import { customerFullName, notifyOwner, sendEmail, type BookingEmailDetails } from "../email";
 
 export type BookState = { message: string | null };
 
@@ -61,7 +61,7 @@ export async function bookAppointment(_prevState: BookState, formData: FormData)
 
   const {data: details, error: detailsError} = await supabase
     .from("booking_links")
-    .select("bookings( starts_at, ends_at ), quote_links( quote_requests( first_name, email, vehicle_make, vehicle_model, vehicle_year, confirmed_at ), quotes( removal_price_cents, film_type, quote_items( install_price_cents, section, removal )))")
+    .select("bookings( starts_at, ends_at ), quote_links( quote_requests( first_name, last_name, email, vehicle_make, vehicle_model, vehicle_year, confirmed_at ), quotes( removal_price_cents, film_type, quote_items( install_price_cents, section, removal )))")
     .eq("token_hash", hashToken(token))
     .maybeSingle<BookingEmailDetails>()
 
@@ -73,6 +73,17 @@ export async function bookAppointment(_prevState: BookState, formData: FormData)
   }
 
   const request = details.quote_links.quote_requests
+
+  // The owner hears about every booking, even one whose customer can't be emailed.
+  const ownerSent = await notifyOwner({
+    keyType: "owner_booking",
+    customerName: customerFullName(request.first_name, request.last_name),
+    booking: details,
+  });
+  if (!ownerSent) {
+    console.error(`Owner booking notification failed for booking link ${hashToken(token)}; the booking itself is saved.`);
+  }
+
   if (!request.email || !request.confirmed_at) {
     console.error(`Booking confirmation not emailed for booking link ${hashToken(token)}: no email address, or it hasn't been confirmed.`);
     return { message: null };

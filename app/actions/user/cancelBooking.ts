@@ -2,6 +2,7 @@
 import { refresh } from "next/cache";
 import { supabase as admin } from "../../lib/supabase/admin";
 import { hashToken, TOKEN } from "../../lib/quoteLinks";
+import { customerFullName, notifyOwner } from "../email";
 
 export type CancelState = { message: string | null };
 
@@ -13,10 +14,13 @@ export async function cancelBooking(_prevState: CancelState, formData: FormData)
 
   const { data: link, error: linkError } = await admin
     .from("booking_links")
-    .select("id")
+    .select("id, quote_links( quote_requests( first_name, last_name ) )")
     .eq("token_hash", hashToken(token))
     .eq("status", "used")
-    .maybeSingle<{ id: string }>();
+    .maybeSingle<{
+      id: string;
+      quote_links: { quote_requests: { first_name: string; last_name: string | null } };
+    }>();
 
   if (linkError) {
     console.error("Failed to load booking link for cancel:", linkError);
@@ -32,8 +36,8 @@ export async function cancelBooking(_prevState: CancelState, formData: FormData)
     .eq("booking_link_id", link.id)
     .eq("status", "scheduled")
     .gt("starts_at", new Date().toISOString())
-    .select("id")
-    .maybeSingle();
+    .select("starts_at")
+    .maybeSingle<{ starts_at: string }>();
 
   if (error) {
     console.error("Failed to cancel booking:", error);
@@ -44,5 +48,17 @@ export async function cancelBooking(_prevState: CancelState, formData: FormData)
   }
 
   refresh(); // re-renders the page, which now sees status = 'cancelled' and shows the cancelled message
+
+  // The cancel is already saved, so a failed email is only logged, never shown to the customer.
+  const { first_name, last_name } = link.quote_links.quote_requests;
+  const ownerSent = await notifyOwner({
+    keyType: "owner_cancellation",
+    customerName: customerFullName(first_name, last_name),
+    startsAt: cancelled.starts_at,
+  });
+  if (!ownerSent) {
+    console.error(`Owner cancellation notification failed for booking link ${link.id}; the cancel itself is saved.`);
+  }
+
   return { message: null };
 }

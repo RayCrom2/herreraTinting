@@ -241,6 +241,8 @@ async function BookingsCalendar({
         `id, starts_at, ends_at, status, booking_links  (
       quote_links ( quotes(film_type, removal_price_cents, duration_minutes, quote_items(section, install, removal), quote_requests(id, first_name, last_name, email, old_tint_condition, comment))))`,
       )
+      // TODO: cancelled bookings can't be opened here, so they can't be rescheduled even though
+      // rescheduleBooking accepts them. Give them a way in (e.g. a cancelled list or filter).
       .in("status", CALENDAR_STATUSES) // everything but cancelled; status picks each block's look
       .gte("starts_at", rangeStart)
       .lt("starts_at", rangeEnd)

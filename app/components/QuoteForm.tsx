@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   initialState,
   initialVerifyState,
+  initialResendState,
+  ResendState,
   vehicleTypes,
   oldTintConditions,
   sectionOnlyFilm,
@@ -13,6 +15,7 @@ import {
 } from "../lib/quote";
 import { requestQuote } from "../actions/user/requestQuote";
 import { verifyEmail } from "../actions/user/verifyEmail";
+import { resendCode } from "../actions/user/resendCode";
 
 const filmOptions = [
   {
@@ -441,6 +444,65 @@ function VerifyCode({
   );
 }
 
+// The "Resend code" button under the code step. Its own form, since forms can't nest.
+// The countdown only shows the wait; resendCode on the server decides when a send is allowed.
+function ResendCode({
+  requestId,
+  initialSeconds,
+}: {
+  requestId: string;
+  initialSeconds: number; // 60 right after a code was sent, 0 if the first send failed
+}) {
+  const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
+
+  // Every answer from the server restarts the countdown from its secondsLeft.
+  async function resendAndRestartCountdown(
+    _prevState: ResendState,
+    formData: FormData,
+  ): Promise<ResendState> {
+    const result = await resendCode(_prevState, formData);
+    setSecondsLeft(result.secondsLeft);
+    return result;
+  }
+  const [state, formAction, isPending] = useActionState(
+    resendAndRestartCountdown,
+    initialResendState,
+  );
+
+  // One tick per second: each change of secondsLeft sets the next timeout, until it hits 0.
+  useEffect(() => {
+    if (secondsLeft <= 0) return;
+    const timeout = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    return () => clearTimeout(timeout); // stops a stale tick if secondsLeft is reset meanwhile
+  }, [secondsLeft]);
+
+  return (
+    <form
+      action={formAction}
+      noValidate
+      className="mx-auto mt-3 max-w-xs text-center"
+    >
+      <input type="hidden" name="requestId" value={requestId} />
+      {secondsLeft > 0 && (
+        <p className="text-[14px]">
+          You can request a new code in {secondsLeft}s.
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={isPending || secondsLeft > 0}
+        className="mt-1 cursor-pointer text-[15px] font-semibold underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60"
+      >
+        {isPending ? "Sending..." : "Resend code"}
+      </button>
+      {state.status === "sent" && (
+        <p className="mt-1 text-[14px]">{state.message}</p>
+      )}
+      {state.status === "error" && <FieldError message={state.message} />}
+    </form>
+  );
+}
+
 export default function QuoteForm() {
   const [state, formAction, isPending] = useActionState(
     requestQuote,
@@ -454,33 +516,38 @@ export default function QuoteForm() {
       // The site's green success message (styles.css .form-msg).
       <div className="rounded-xl border border-[rgb(34_197_94/0.35)] bg-[rgb(34_197_94/0.12)] p-6 text-center text-[#86efac]">
         {/* errors.email_verification is set by requestQuote when the code email didn't go out,
-            so there's nothing to check for yet. */}
-        {errors.email_verification ? (
-          <>
-            <p className="text-[19px] font-semibold">
-              Your quote request was saved.
-            </p>
-            <FieldError message={errors.email_verification} />
-          </>
-        ) : (
-          <>
-            {!isVerified && (
-              <>
-                <p className="text-[19px] font-semibold">Check your email</p>
-                <p className="mt-1 text-[15px]">
-                  We sent a 6-digit code to{" "}
-                  <span className="font-semibold break-all">
-                    {values.email}
-                  </span>
-                  . Enter it below to complete your quote request.
-                </p>
-              </>
-            )}
+            so the customer resends it (enabled right away) before there's a code to enter. */}
+        {!isVerified &&
+          (errors.email_verification ? (
+            <>
+              <p className="text-[19px] font-semibold">
+                Your quote request was saved.
+              </p>
+              <FieldError message={errors.email_verification} />
+            </>
+          ) : (
+            <>
+              <p className="text-[19px] font-semibold">Check your email</p>
+              <p className="mt-1 text-[15px]">
+                We sent a 6-digit code to{" "}
+                <span className="font-semibold break-all">
+                  {values.email}
+                </span>
+                . Enter it below to complete your quote request.
+              </p>
+            </>
+          ))}
 
-            {state.requestId && (
-              <VerifyCode
+        {state.requestId && (
+          <>
+            <VerifyCode
+              requestId={state.requestId}
+              setIsVerified={setIsVerified}
+            />
+            {!isVerified && (
+              <ResendCode
                 requestId={state.requestId}
-                setIsVerified={setIsVerified}
+                initialSeconds={errors.email_verification ? 0 : 60}
               />
             )}
           </>
