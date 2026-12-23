@@ -152,10 +152,12 @@ export function renderEmailHtml({
   subject,
   blocks,
   links,
+  toOwner = false,
 }: {
   subject: string;
   blocks: EmailBlock[];
   links: EmailLinks;
+  toOwner?: boolean; // the shop's own notifications: same logo and receipt, no customer help links
 }): string {
   const body = blocks
     .map((block) => {
@@ -170,7 +172,22 @@ export function renderEmailHtml({
     .join("\n");
 
   // The hidden preview line inbox lists show next to the subject: the first sentence after "Hi …,".
-  const preview = blocks.find((b, i) => i > 0 && typeof b === "string") as string | undefined;
+  // Owner emails have no "Hi …," line, so theirs starts at the first block.
+  const firstPreviewIndex = toOwner ? 0 : 1;
+  const preview = blocks.find((b, i) => i >= firstPreviewIndex && typeof b === "string") as string | undefined;
+
+  const quickLinks = toOwner
+    ? ""
+    : `
+      <!-- Quick links -->
+      <tr><td align="center" style="padding:28px 0 8px;">
+        <p style="margin:0 0 12px;font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${C.brandHi};">Need help?</p>
+        ${quickLinkHtml("Payment options", links.paymentUrl)}${quickLinkHtml("Email us", `mailto:${links.email}`)}${quickLinkHtml(`Call or text ${links.phoneDisplay}`, links.phoneHref)}${quickLinkHtml("Website", links.siteUrl)}
+      </td></tr>
+`;
+  const footerReason = toOwner
+    ? "Sent to the shop when a customer books or cancels."
+    : "You're getting this because you requested a quote or booked with us.";
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -196,17 +213,11 @@ export function renderEmailHtml({
       <tr><td style="background:${C.card};border:1px solid ${C.line};border-top:3px solid ${C.brand};border-radius:14px;padding:32px 28px 16px;">
 ${body}
       </td></tr>
-
-      <!-- Quick links -->
-      <tr><td align="center" style="padding:28px 0 8px;">
-        <p style="margin:0 0 12px;font-family:${FONT};font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${C.brandHi};">Need help?</p>
-        ${quickLinkHtml("Payment options", links.paymentUrl)}${quickLinkHtml("Email us", `mailto:${links.email}`)}${quickLinkHtml(`Call or text ${links.phoneDisplay}`, links.phoneHref)}${quickLinkHtml("Website", links.siteUrl)}
-      </td></tr>
-
+${quickLinks}
       <!-- Footer -->
       <tr><td align="center" style="padding:12px 0 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${C.muted};">
         Herrera Tinting &middot; ${escapeHtml(links.city)}<br>
-        You're getting this because you requested a quote or booked with us.
+        ${footerReason}
       </td></tr>
 
     </table>
