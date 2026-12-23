@@ -17,6 +17,17 @@ export type VerifyState = {
 
 export const initialVerifyState: VerifyState = { status: "idle", message: "" };
 
+// Result of resendCode, the "Resend code" button under the code step.
+export type ResendState = {
+  status: "idle" | "sent" | "error";
+  message: string;
+  // Seconds until the button unlocks: 60 after a send, 0 if a failed send was undone,
+  // or the server's remaining wait if it refused because the last send was too recent.
+  secondsLeft: number;
+};
+
+export const initialResendState: ResendState = { status: "idle", message: "", secondsLeft: 60 };
+
 export type PricingState = {
   status: "idle" | "saved" | "error";
   message: string;

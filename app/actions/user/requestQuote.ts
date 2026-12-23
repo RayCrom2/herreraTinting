@@ -130,6 +130,15 @@ export async function requestQuote(_prevState: FormState, formData: FormData): P
   // The request is already saved, so this is still success: sending the form again would
   // create a second request. The customer gets the code by resending it instead.
   if (!sent) {
+    // No code went out, so move last_sent_at back past resendCode's 60s wait: the customer can
+    // resend right away. codes_sent stays 1 (schema.sql requires >= 1), leaving 4 resends.
+    const { error: rewindError } = await supabase
+      .from("email_verification")
+      .update({ last_sent_at: new Date(Date.now() - 60 * 1000).toISOString() })
+      .eq("request_id", requestId);
+    // Only logged: the request is saved either way, and resendCode tells them how long to wait.
+    if (rewindError) console.error("Failed to allow an immediate resend:", rewindError);
+
     return {
       success: true,
       errors: { email_verification: "We saved your request, but couldn't send your verification code. Please resend the email." },
