@@ -621,6 +621,7 @@ export default function PricingForm({
             url={lockState.url}
             message={lockState.message}
             customer={customer}
+            kind="quote"
             emailSent={lockState.status === "sent"}
           />
         ) : (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, type CSSProperties } from "react";
+import { useActionState, useState, useEffect, type CSSProperties } from "react";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/style.css";
 import { rescheduleBooking } from "@/app/actions/staff/rescheduleBooking";
@@ -121,6 +121,14 @@ export default function RescheduleBooking({
     toDateString(selected) === current.date &&
     startMinutes === current.minutes;
 
+  const [expired, setExpired] = useState<RescheduleState | null>(null);
+
+  useEffect(() => {
+    if (state.status !== "saved") return;
+    const timer = setTimeout(() => setExpired(state), 3000); // 3 seconds
+    return () => clearTimeout(timer);
+  }, [state]);
+
   if (!showForm) {
     return (
       <div>
@@ -131,8 +139,8 @@ export default function RescheduleBooking({
         >
           Reschedule
         </button>
-        {state.status === "saved" && (
-          <p role="status" className="text-emerald-400 text-center pt-4">
+        {state.status === "saved" && state !== expired && (
+          <p role="status" className="text-emerald-400 text-center pt-3">
             {state.message}
           </p>
         )}

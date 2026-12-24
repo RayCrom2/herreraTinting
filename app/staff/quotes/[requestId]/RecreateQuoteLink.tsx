@@ -46,8 +46,8 @@ export default function RecreateQuoteLink({
           url={sendState.url}
           message={sendState.message}
           customer={customer}
-          // resendQuote doesn't email yet; switch to sendState.status === "sent" once it does.
-          emailSent={false}
+          kind="quote"
+          emailSent={sendState.status === "sent"}
         />
       )}
     </div>
