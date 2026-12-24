@@ -260,6 +260,20 @@ function buildEmail(
         ],
       };
     }
+    case "staff_cancelled_booking": {
+      if (!startsAt) throw new Error("The staff_cancelled_booking email needs the appointment's start time");
+      const start = new Date(startsAt);
+      const day = appointmentDay.format(start);
+      return {
+        subject: `${recipientName}, your Herrera Tinting appointment for ${day} is cancelled`,
+        paragraphs: [
+          `Hi ${recipientName},`,
+          `Your Herrera Tinting appointment for **${day} at ${appointmentTime.format(start)}** has been cancelled.`,
+          `To book a new time, or if you have any questions, call or text us at ${CONTACT.phoneDisplay}.`,
+          `Herrera Tinting`,
+        ],
+      };
+    }
     // The owner_* emails go to the shop (notifyOwner), so recipientName is the customer's name.
     case "owner_booking": {
       if (!booking) throw new Error("The owner_booking email needs the booking details");
@@ -288,6 +302,16 @@ function buildEmail(
       return {
         subject: `Cancelled: ${recipientName}, ${day} at ${time}`,
         paragraphs: [`**${recipientName}** cancelled their appointment for ${day} at ${time}.`],
+      };
+    }
+    case "owner_staff_cancellation": {
+      if (!startsAt) throw new Error("The owner_staff_cancellation email needs the appointment's start time");
+      const start = new Date(startsAt);
+      const day = appointmentDay.format(start);
+      const time = appointmentTime.format(start);
+      return {
+        subject: `Cancelled by staff: ${recipientName}, ${day} at ${time}`,
+        paragraphs: [`Staff cancelled **${recipientName}**'s appointment for ${day} at ${time}.`],
       };
     }
     default:
@@ -325,6 +349,9 @@ const resendKeys: Record<string, resendKeysProps> = {
     review_request: {key: process.env.RESEND_API_KEY_REVIEW_REQUEST, message: "Sent 1 week after a completed appointment: asks the customer for a review"},
     owner_booking: {key: process.env.RESEND_API_KEY_OWNER_BOOKING_NOTIFICATION, message: "Sent to the owner when a customer books: who, when, vehicle and the itemized quote"},
     owner_cancellation: {key: process.env.RESEND_API_KEY_OWNER_CANCELLATION_NOTIFICATION, message: "Sent to the owner when a customer cancels: who and the date/time they were booked"},
+    // Both staff-cancellation emails share one key.
+    staff_cancelled_booking: {key: process.env.RESEND_API_KEY_OWNER_CANCEL_BOOKING, message: "Sent to the customer when staff cancel their appointment: the date/time it was booked for"},
+    owner_staff_cancellation: {key: process.env.RESEND_API_KEY_OWNER_CANCEL_BOOKING, message: "Sent to the owner when staff cancel a booking: who and the date/time they were booked"},
   }
 
 
@@ -346,7 +373,7 @@ link?: string;
 code?: string;
 booking?: BookingEmailDetails; // the booking_confirmation and reminder emails use it
 note?: string; // staff's note to the customer; only the send_quote_link email uses it
-startsAt?: string; // the cancelled appointment's start; only the owner_cancellation email uses it
+startsAt?: string; // the cancelled appointment's start; only the cancellation emails use it
 }): Promise<boolean> { // true only when Resend accepted the email; every failure is logged here
 
     const key = resendKeys[keyType].key;
@@ -397,7 +424,7 @@ export async function notifyOwner({
   booking,
   startsAt,
 }: {
-  keyType: "owner_booking" | "owner_cancellation";
+  keyType: "owner_booking" | "owner_cancellation" | "owner_staff_cancellation";
   customerName: string;
   booking?: BookingEmailDetails;
   startsAt?: string;

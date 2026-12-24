@@ -11,13 +11,14 @@ import {
 import {
   shopDayFormat,
   shopTimeFormat,
-  // shopToday, // for canStart, hidden for now
-  // toShopTime,
+  shopToday, // for canStart and canCancel
+  toShopTime,
 } from "@/app/lib/schedule";
 import type { BookingDetail, ScheduleByDate } from "./calendar";
 import DisplayTintCondition from "../components/DisplayTintCondition";
 import RescheduleBooking from "./RescheduleBooking";
 import ChangeStatus from "./ChangeStatus";
+import StaffCancelBooking from "./StaffCancelBooking";
 
 const heading = "text-xs font-semibold uppercase tracking-wide text-zinc-500";
 
@@ -56,6 +57,9 @@ export default function BookingDetails({
   // const canStart = currentStatus === "scheduled" && isToday;
   const canNoShow = currentStatus === "scheduled" && hasStarted;
   // const canComplete = currentStatus === "in_progress"; // any day, to catch up
+  const canCancel =
+    booking.status === "scheduled" &&
+    toShopTime(booking.starts_at).date >= shopToday();
 
   const start = new Date(booking.starts_at);
   const end = new Date(booking.ends_at);
@@ -85,6 +89,14 @@ export default function BookingDetails({
               {shopDayFormat.format(start)} · {shopTimeFormat.format(start)}–
               {shopTimeFormat.format(end)}
             </p>
+            {currentStatus === "cancelled" && (
+              <p
+                role="status"
+                className="mt-1 text-sm font-semibold text-red-400"
+              >
+                This booking is cancelled.
+              </p>
+            )}
           </div>
           <Link
             href={closeHref}
@@ -232,14 +244,16 @@ export default function BookingDetails({
                 className="w-full rounded-full border border-green-300 text-green-300"
               />
             )} */}
-
-            <RescheduleBooking
-              bookingId={booking.id}
-              startsAt={booking.starts_at}
-              endsAt={booking.ends_at}
-              schedule={schedule}
-              closedDays={closedDays}
-            />
+            <div className="grid gap-y-2">
+              <RescheduleBooking
+                bookingId={booking.id}
+                startsAt={booking.starts_at}
+                endsAt={booking.ends_at}
+                schedule={schedule}
+                closedDays={closedDays}
+              />
+              {canCancel && <StaffCancelBooking bookingId={booking.id} />}
+            </div>
           </>
         )}
       </div>

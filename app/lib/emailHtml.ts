@@ -186,7 +186,7 @@ export function renderEmailHtml({
       </td></tr>
 `;
   const footerReason = toOwner
-    ? "Sent to the shop when a customer books or cancels."
+    ? "Sent to the shop when an appointment is booked or cancelled."
     : "You're getting this because you requested a quote or booked with us.";
 
   return `<!DOCTYPE html>
