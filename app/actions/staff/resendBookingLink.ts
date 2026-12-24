@@ -4,6 +4,7 @@ import { requireStaff } from "../../lib/dal";
 import { bookingLinkUrl, createToken, hashToken} from "../../lib/quoteLinks";
 import { UUID } from "../../lib/quoteLinks";
 import type { LockState } from "../../lib/quote";
+import { sendEmail } from "../email";
 
 export async function resendBookingLink(requestId: string, _prevState: LockState): Promise<LockState> {
     const { supabase } = await requireStaff();
@@ -35,5 +36,27 @@ export async function resendBookingLink(requestId: string, _prevState: LockState
 
     refresh();
     // This is the only time the full link exists; the database keeps just its hash.
-    return { status: "sent", message: "New booking link created; the old one no longer works. Copy it and email it to the customer.", url: bookingLinkUrl(token) };
+    // The old link is already revoked, so from here on every return must hand back the url.
+    const url = bookingLinkUrl(token);
+
+    // Read from the database, never from the caller, so the link only goes to the request's own address.
+    const { data: req, error: reqError } = await supabase
+        .from("quote_requests")
+        .select("first_name, email, confirmed_at")
+        .eq("id", requestId)
+        .maybeSingle();
+
+    if (reqError || !req) {
+        if (reqError) console.error("Failed to read request for resent booking link email:", reqError);
+        return { status: "locked", message: "New booking link created, but the customer's email couldn't be looked up. The old link no longer works, so copy this one and send it to the customer.", url };
+    }
+    if (!req.email || !req.confirmed_at) {
+        return { status: "locked", message: "New booking link created, but the customer's email is missing or not verified. The old link no longer works, so copy this one and send it to the customer.", url };
+    }
+
+    const sent = await sendEmail({ recipient: req.email, recipientName: req.first_name, keyType: "send_booking_link", link: url });
+    if (!sent) {
+        return { status: "locked", message: "New booking link created, but the email couldn't be sent. The old link no longer works, so copy this one and send it to the customer.", url };
+    }
+    return { status: "sent", message: "New booking link emailed to the customer; the old one no longer works. No further action is needed.", url };
 }
