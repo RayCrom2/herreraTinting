@@ -18,6 +18,17 @@ const GALLERY = [
   { src: "/images/about.webp", alt: "BMW 3 Series after tint" },
   { src: "/images/gallery-ford-mustang.webp", alt: "Ford Mustang in the shop" },
   { src: "/images/gallery-range-rover-velar.webp", alt: "Range Rover Velar after tint" },
+  { src: "/images/IMG_4564.jpg", alt: "Tinting the windows of a red Corvette Z06" },
+  { src: "/images/IMG_4619.jpg", alt: "Red Corvette Z06 in the shop" },
+  { src: "/images/IMG_3379.jpg", alt: "Red BMW M3 after tint" },
+  { src: "/images/IMG_1088.jpg", alt: "Blue Chevrolet Camaro SS after tint" },
+  { src: "/images/IMG_3214.jpg", alt: "White Cadillac CTS-V coupe after tint" },
+  { src: "/images/IMG_1452.jpg", alt: "Black Cadillac CT5 after tint" },
+  { src: "/images/IMG_3935.jpg", alt: "Black Porsche Cayenne after tint" },
+  { src: "/images/IMG_1497.jpg", alt: "White BMW XM after tint" },
+  { src: "/images/IMG_1024.jpg", alt: "Red Lexus RX after tint" },
+  { src: "/images/IMG_1638.jpg", alt: "Gray Kia Sorento after tint" },
+  { src: "/images/IMG_5644.jpg", alt: "Orange Volkswagen Jetta after tint" },
 ];
 
 // Icon shapes for the info list (24×24, stroked).
