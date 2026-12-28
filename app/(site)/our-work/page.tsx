@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import BeforeAfter from "../components/BeforeAfter";
 import Lightbox from "../components/Lightbox";
+import PhotoRail from "../components/PhotoRail";
 import RevealOnScroll from "../components/RevealOnScroll";
 import { Container, FRAME_GLOW, PageHead, SectionHead, TEXT_LINK } from "../components/ui";
 import { BEFORE_AFTER } from "../results";
@@ -67,7 +68,7 @@ export default function OurWorkPage() {
         </Container>
 
         {/* The rail: a sideways-scrolling row that snaps photo by photo. Tap one to enlarge. */}
-        <div className="reveal flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pt-2 pb-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden justify-center-safe">
+        <PhotoRail>
           {GALLERY.map((photo) => (
             <Lightbox
               key={photo.src}
@@ -77,10 +78,13 @@ export default function OurWorkPage() {
               // rounds its own corners instead.
               className={`relative aspect-[4/5] max-w-[360px] flex-[0_0_78%] cursor-zoom-in snap-start rounded-[28px] bg-card ${FRAME_GLOW} focus-visible:after:opacity-100`}
             >
-              <Image src={photo.src} alt={photo.alt} fill sizes="360px" className="rounded-[28px] object-cover" />
+              {/* sizes is the photo's drawn width, not the card's: to fill the 4:5 card, a 4:3
+                  landscape photo is drawn 5/3 as wide as the card (360px -> 600px, 78vw -> 130vw)
+                  and cropped. The card's own width here would load a file too small and look blurry. */}
+              <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 462px) 600px, 130vw" className="rounded-[28px] object-cover" />
             </Lightbox>
           ))}
-        </div>
+        </PhotoRail>
 
         <Container>
           <ul className="reveal mt-7 divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-card">
