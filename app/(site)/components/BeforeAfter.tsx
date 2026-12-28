@@ -12,7 +12,7 @@ import { FRAME_GLOW } from "./ui";
 // announce it as a slider.
 export default function BeforeAfter({
   pair,
-  sizes = "(min-width: 1024px) 320px, 100vw",
+  sizes = "(min-width: 1280px) 400px, (min-width: 1024px) 33vw, 100vw",
   eager = false,
 }: {
   pair: BeforeAfterPair;

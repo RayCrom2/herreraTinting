@@ -2,7 +2,7 @@
 // "reveal" in a className = fades up on scroll (see RevealOnScroll.tsx); the headings
 // below include it, like the original HTML.
 
-// .wrap: centred, 980px max, 20px side padding.
+// .wrap: centred, 1280px max, 20px side padding.
 export function Container({
   className = "",
   children,
@@ -11,7 +11,7 @@ export function Container({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`mx-auto w-full max-w-[980px] px-5 ${className}`}>
+    <div className={`mx-auto w-full max-w-[1280px] px-5 ${className}`}>
       {children}
     </div>
   );
