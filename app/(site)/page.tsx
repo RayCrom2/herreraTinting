@@ -226,8 +226,8 @@ export default function HomePage() {
 
           <div className="relative mx-2.5 mt-10 aspect-[4/3] overflow-hidden rounded-[28px] bg-page-2 shadow-frame sm:mx-auto sm:mt-12 sm:max-w-[940px] md:mx-0 md:mt-0 md:max-w-none">
             <Image
-              src="/images/hero.webp"
-              alt="A freshly tinted black Dodge Charger in the Herrera Tinting garage"
+              src="/images/herrera-tinting-hero.jpg"
+              alt="A freshly tinted silver Mercedes-AMG C63 in the Herrera Tinting garage"
               fill
               preload
               sizes="(min-width: 1120px) 560px, (min-width: 768px) 52vw, 100vw"
