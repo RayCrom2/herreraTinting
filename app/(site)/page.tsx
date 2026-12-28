@@ -171,7 +171,7 @@ export default function HomePage() {
       {/* HERO: centred text, then the framed photo, then the benefit pills.
           md and up: text on the left, photo on the right, pills underneath both. */}
       <section className="pt-[52px] pb-4 text-center md:pt-20 md:pb-10">
-        <div className="md:mx-auto md:grid md:max-w-[1120px] md:grid-cols-[1fr_1.1fr] md:items-center md:gap-12 md:px-8 lg:gap-16">
+        <div className="md:mx-auto md:grid md:max-w-[1280px] md:grid-cols-[1fr_1.1fr] md:items-center md:gap-12 md:px-5 lg:gap-16">
           <Container className="md:mx-0 md:max-w-none md:px-0 md:text-left">
             <Eyebrow>Automotive Window Tint</Eyebrow>
             {/* The column is narrower than the page, so the heading scales with it instead. */}
@@ -230,7 +230,7 @@ export default function HomePage() {
               alt="A freshly tinted silver Mercedes-AMG C63 in the Herrera Tinting garage"
               fill
               preload
-              sizes="(min-width: 1120px) 560px, (min-width: 768px) 52vw, 100vw"
+              sizes="(min-width: 1280px) 616px, (min-width: 768px) 52vw, 100vw"
               className="object-cover"
             />
           </div>
@@ -406,7 +406,7 @@ export default function HomePage() {
               src="/images/about.webp"
               alt="Freshly tinted vehicle at Herrera Tinting"
               fill
-              sizes="(min-width: 768px) 460px, 100vw"
+              sizes="(min-width: 1280px) 592px, (min-width: 768px) 50vw, 100vw"
               className="object-cover"
             />
             <div className="absolute bottom-3.5 left-3.5 rounded-2xl border border-l-[3px] border-chrome border-l-brand bg-[rgb(9_9_11/0.7)] px-4 py-3 text-[15px] leading-[1.3] font-semibold backdrop-blur-[20px] backdrop-saturate-[1.8]">

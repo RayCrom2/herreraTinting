@@ -69,7 +69,7 @@ export default function TintLawFaqPage() {
       {/* scroll-mt clears the fixed header when the FAQ's "#law" link jumps here. */}
       <section id="law" className="scroll-mt-16 pb-[72px]">
         <Container>
-          <div className="grid gap-7 md:grid-cols-[1.2fr_1fr] md:items-start">
+          <div className="grid gap-7 md:grid-cols-[1.2fr_1fr] md:items-start lg:grid-cols-[1fr_420px]">
             <div className="reveal divide-y divide-line overflow-hidden rounded-[22px] border border-line bg-page-2">
               {LAWS.map((law) => (
                 <div key={law.title} className="flex items-baseline gap-4 px-5 py-[18px]">

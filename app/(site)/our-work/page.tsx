@@ -51,7 +51,7 @@ export default function OurWorkPage() {
         <Container className="grid gap-7 lg:grid-cols-2 lg:gap-5">
           {/* The first row (one pair on phones, two from lg) is on screen when the page opens. */}
           {BEFORE_AFTER.map((pair, i) => (
-            <BeforeAfter key={pair.vehicle} pair={pair} sizes="(min-width: 1024px) 470px, 100vw" eager={i < 2} />
+            <BeforeAfter key={pair.vehicle} pair={pair} sizes="(min-width: 1280px) 610px, (min-width: 1024px) 50vw, 100vw" eager={i < 2} />
           ))}
         </Container>
       </section>
