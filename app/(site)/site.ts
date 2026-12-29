@@ -10,7 +10,7 @@ export const NAV_LINKS = [
 export const CONTACT = {
   phoneDisplay: "707-508-9273",
   phoneHref: "tel:7075089273",
-  email: "Herreratinting707@gmail.com",
+  email: "booking@herreratinting.com",
   instagramHandle: "@HerreraTinting",
   instagramUrl: "https://www.instagram.com/herreratinting/",
   city: "Rohnert Park, CA",
@@ -24,3 +24,5 @@ export const HOURS = [
   { days: "Mon – Sat", time: "9:00am – 4:00pm" },
   { days: "Sunday", time: "Closed" },
 ] as const;
+
+//alvaroh597@gmail.com
