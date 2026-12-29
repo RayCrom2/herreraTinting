@@ -16,6 +16,7 @@ import {
 import { requestQuote } from "../actions/user/requestQuote";
 import { verifyEmail } from "../actions/user/verifyEmail";
 import { resendCode } from "../actions/user/resendCode";
+import Turnstile from "./Turnstile";
 
 const filmOptions = [
   {
@@ -826,6 +827,8 @@ export default function QuoteForm() {
         </label>
         <FieldError message={errors.terms} />
       </div>
+
+      <Turnstile action="quote" resetKey={state} />
 
       <button
         type="submit"
