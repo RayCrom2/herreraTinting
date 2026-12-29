@@ -10,6 +10,7 @@ import {
 } from "./calendar";
 import BookingDetails from "./BookingDetails";
 import { viewHref } from "./CalendarHeader";
+import CancelledList from "./CancelledList";
 import MonthGrid from "./MonthGrid";
 import TimeGrid from "./TimeGrid";
 import { UUID } from "@/app/lib/quoteLinks";
@@ -241,9 +242,7 @@ async function BookingsCalendar({
         `id, starts_at, ends_at, status, booking_links  (
       quote_links ( quotes(film_type, removal_price_cents, duration_minutes, quote_items(section, install, removal), quote_requests(id, first_name, last_name, email, old_tint_condition, comment))))`,
       )
-      // TODO: cancelled bookings can't be opened here, so they can't be rescheduled even though
-      // rescheduleBooking accepts them. Give them a way in (e.g. a cancelled list or filter).
-      .in("status", CALENDAR_STATUSES) // everything but cancelled; status picks each block's look
+      // Every status: cancelled ones go in the list under the calendar, the rest on the grid.
       .gte("starts_at", rangeStart)
       .lt("starts_at", rangeEnd)
       .order("starts_at"),
@@ -267,7 +266,18 @@ async function BookingsCalendar({
 
   // The client has no generated schema types, so it guesses every embed is an array.
   // These are all to-one links, which PostgREST returns as objects: StaffBooking is the real shape.
-  const byDay = groupByShopDay(bookings as unknown as StaffBooking[], range);
+  const rows = bookings as unknown as StaffBooking[];
+  const byDay = groupByShopDay(
+    rows.filter((row) => CALENDAR_STATUSES.includes(row.status)),
+    range,
+  );
+  // Grouped too, only to drop the padding days outside the range; then flattened back to a list.
+  const cancelled = [
+    ...groupByShopDay(
+      rows.filter((row) => row.status === "cancelled"),
+      range,
+    ).values(),
+  ].flatMap((day) => day.map((placed) => placed.booking));
   // All three only matter while a booking's details are open; load them side by side.
   const [details, schedule, upcomingClosed] = cal.bookingId
     ? await Promise.all([
@@ -294,6 +304,11 @@ async function BookingsCalendar({
           closedDays={closedDays}
         />
       )}
+      <CancelledList
+        bookings={cancelled}
+        viewUrl={currentViewHref(cal)}
+        className={cal.view === "day" ? "max-w-5xl" : "max-w-7xl"}
+      />
       {details && (
         <BookingDetails
           booking={details}

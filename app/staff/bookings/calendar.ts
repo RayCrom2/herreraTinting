@@ -9,7 +9,7 @@ export type StaffBooking = {
   id: string;
   starts_at: string; // timestamptz as ISO text
   ends_at: string;
-  status: BookingStatus; // one of CALENDAR_STATUSES; cancelled bookings aren't loaded
+  status: BookingStatus; // cancelled ones are listed under the calendar, not drawn on it
   booking_links: {
     quote_links: {
       // accepted_quote_id is nullable in the schema; a booked link was always accepted
@@ -131,7 +131,7 @@ export const STATUS_STYLES: Record<BookingStatus, { label: string; className: st
   in_progress: { label: "In progress", className: "ring-2 ring-emerald-400" }, // in the shop now
   completed: { label: "Completed", className: "opacity-50" }, // done, faded
   no_show: { label: "No-show", className: "opacity-50 line-through" }, // never came
-  cancelled: { label: "Cancelled", className: "opacity-30 line-through" }, // not loaded today; here for completeness
+  cancelled: { label: "Cancelled", className: "opacity-30 line-through" }, // never drawn on the calendar (see CancelledList); here for completeness
 };
 
 // 540 -> "9a", 870 -> "2:30p". Compact so a line fits in a cell.
