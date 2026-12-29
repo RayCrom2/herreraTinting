@@ -35,6 +35,12 @@ export type BookingEmailDetails = {
   };
 };
 
+// The vehicle columns of a quote request, as selected from quote_requests.
+export type VehicleDetails = Pick<
+  BookingEmailDetails["quote_links"]["quote_requests"],
+  "vehicle_year" | "vehicle_make" | "vehicle_model"
+>;
+
 // The shop's time zone, as in shopDateFormat, so times read right wherever the server runs.
 const appointmentDay = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Los_Angeles",
@@ -78,7 +84,7 @@ function quoteReceipt(quote: BookingEmailDetails["quote_links"]["quotes"]): Emai
 const LOCATION_LINE = `**Location:** [${CONTACT.address}](${CONTACT.mapsUrl})`;
 
 // "2019 Honda Civic"; columns can be null for leads added by hand, so missing parts are left out.
-function vehicleName({ vehicle_year, vehicle_make, vehicle_model }: BookingEmailDetails["quote_links"]["quote_requests"]) {
+function vehicleName({ vehicle_year, vehicle_make, vehicle_model }: VehicleDetails) {
   return [vehicle_year, formatProperNoun(vehicle_make ?? ""), formatProperNoun(vehicle_model ?? "")]
     .filter(Boolean)
     .join(" ");
@@ -101,6 +107,7 @@ function buildEmail(
     booking,
     note,
     startsAt,
+    vehicle: requestVehicle,
   }: {
     recipientName: string;
     code?: string;
@@ -108,6 +115,7 @@ function buildEmail(
     booking?: BookingEmailDetails;
     note?: string;
     startsAt?: string;
+    vehicle?: VehicleDetails;
   },
 ): EmailContent {
   switch (keyType) {
@@ -275,6 +283,18 @@ function buildEmail(
       };
     }
     // The owner_* emails go to the shop (notifyOwner), so recipientName is the customer's name.
+    case "owner_new_quote": {
+      if (!requestVehicle) throw new Error("The owner_new_quote email needs the vehicle details");
+      return {
+        subject: `New quote request: ${recipientName}`,
+        paragraphs: [
+          `**${recipientName}** is waiting for a quote.`,
+          `Vehicle: ${vehicleName(requestVehicle) || "not on file"}`,
+          `They've been told to expect it within 24 hours.`,
+          { button: "Open the dashboard", url: `${siteUrl()}/staff` },
+        ],
+      };
+    }
     case "owner_booking": {
       if (!booking) throw new Error("The owner_booking email needs the booking details");
       const start = new Date(booking.bookings.starts_at);
@@ -347,6 +367,7 @@ const resendKeys: Record<string, resendKeysProps> = {
     reminder_day_before: {key: process.env.RESEND_API_KEY_REMINDER_DAY_BEFORE, message: "Sent at 8:00 AM the day before the appointment: date, drop-off time and vehicle"},
     reminder_hour_before: {key: process.env.RESEND_API_KEY_REMINDER_HOUR_BEFORE, message: "Sent 1 hour before the appointment: drop-off time"},
     review_request: {key: process.env.RESEND_API_KEY_REVIEW_REQUEST, message: "Sent 1 week after a completed appointment: asks the customer for a review"},
+    owner_new_quote: {key: process.env.RESEND_API_KEY_OWNER_NEW_QUOTE, message: "Sent to the owner once a customer verifies their email: who is waiting for a quote and their vehicle"},
     owner_booking: {key: process.env.RESEND_API_KEY_OWNER_BOOKING_NOTIFICATION, message: "Sent to the owner when a customer books: who, when, vehicle and the itemized quote"},
     owner_cancellation: {key: process.env.RESEND_API_KEY_OWNER_CANCELLATION_NOTIFICATION, message: "Sent to the owner when a customer cancels: who and the date/time they were booked"},
     // Both staff-cancellation emails share one key.
@@ -364,6 +385,7 @@ code,
 booking,
 note,
 startsAt,
+vehicle,
 }:
 {
 recipient: string;
@@ -374,6 +396,7 @@ code?: string;
 booking?: BookingEmailDetails; // the booking_confirmation and reminder emails use it
 note?: string; // staff's note to the customer; only the send_quote_link email uses it
 startsAt?: string; // the cancelled appointment's start; only the cancellation emails use it
+vehicle?: VehicleDetails; // only the owner_new_quote email uses it
 }): Promise<boolean> { // true only when Resend accepted the email; every failure is logged here
 
     const key = resendKeys[keyType].key;
@@ -388,7 +411,7 @@ startsAt?: string; // the cancelled appointment's start; only the cancellation e
 
   try {
     // Inside the try so a buildEmail mistake (e.g. no code) returns false instead of crashing the caller.
-    const { subject, paragraphs } = buildEmail(keyType, { recipientName, code, link, booking, note, startsAt });
+    const { subject, paragraphs } = buildEmail(keyType, { recipientName, code, link, booking, note, startsAt, vehicle });
     const resend = new Resend(key);
     const { error } = await resend.emails.send({
       from,
@@ -417,22 +440,24 @@ startsAt?: string; // the cancelled appointment's start; only the cancellation e
   }
 }
 
-// The shop's own copy of a booking or cancellation, sent to OWNER_EMAIL.
+// The shop's own notice of a new quote request, booking or cancellation, sent to OWNER_EMAIL.
 export async function notifyOwner({
   keyType,
   customerName,
   booking,
   startsAt,
+  vehicle,
 }: {
-  keyType: "owner_booking" | "owner_cancellation" | "owner_staff_cancellation";
+  keyType: "owner_new_quote" | "owner_booking" | "owner_cancellation" | "owner_staff_cancellation";
   customerName: string;
   booking?: BookingEmailDetails;
   startsAt?: string;
+  vehicle?: VehicleDetails;
 }): Promise<boolean> {
   const owner = process.env.OWNER_EMAIL;
   if (!owner) {
     console.error(`[owner] OWNER_EMAIL isn't set, so the ${keyType} email wasn't sent`);
     return false;
   }
-  return sendEmail({ recipient: owner, recipientName: customerName, keyType, booking, startsAt });
+  return sendEmail({ recipient: owner, recipientName: customerName, keyType, booking, startsAt, vehicle });
 }

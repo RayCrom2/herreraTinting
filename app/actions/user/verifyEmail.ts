@@ -2,7 +2,7 @@
 import type { VerifyState } from "../../lib/quote";
 import { hashToken, UUID } from "../../lib/quoteLinks";
 import { supabase } from "../../lib/supabase/admin";
-import { sendEmail } from "../email";
+import { customerFullName, notifyOwner, sendEmail, type VehicleDetails } from "../email";
 
 // Checks the 6-digit code from the verify email. Called by the code step in QuoteForm.
 export async function verifyEmail(
@@ -22,8 +22,8 @@ export async function verifyEmail(
 
   const {data, error} = await supabase
   .from("email_verification")
-  // quote_requests(...) follows request_id to the request, for the "verified" email below.
-  .select("code_hash, attempts, last_sent_at, quote_requests (email, first_name)")
+  // quote_requests(...) follows request_id to the request, for the emails below.
+  .select("code_hash, attempts, last_sent_at, quote_requests (email, first_name, last_name, vehicle_year, vehicle_make, vehicle_model)")
   .eq("request_id", requestId)
   // request_id points at one request, so the embed is a single object, not an array.
   // The client can't know that without generated types, so the shape is given here.
@@ -31,7 +31,7 @@ export async function verifyEmail(
     code_hash: string;
     attempts: number;
     last_sent_at: string;
-    quote_requests: { email: string | null; first_name: string };
+    quote_requests: { email: string | null; first_name: string; last_name: string | null } & VehicleDetails;
   }>();
 
   if (error) {
@@ -95,6 +95,17 @@ export async function verifyEmail(
         recipientName: request.first_name,
         keyType: "verified",
       });
+    }
+
+    // Tell the shop someone is waiting. Sent here rather than on submit, so unverified
+    // requests don't notify anyone. A failed send is only logged, same as above.
+    const ownerSent = await notifyOwner({
+      keyType: "owner_new_quote",
+      customerName: customerFullName(request.first_name, request.last_name),
+      vehicle: request,
+    });
+    if (!ownerSent) {
+      console.error(`Owner new-quote notification failed for request ${requestId}; the email is still verified.`);
     }
 
     return { status: "verified", message: "Your email has been verified and your quote is now submitted." };

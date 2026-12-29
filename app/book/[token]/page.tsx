@@ -299,8 +299,7 @@ async function BookAppointment({
               >
                 here
               </a>{" "}
-              <br /> <br />
-              Best regards, Herreratinting
+              <br /> <br />- Herreratinting
             </p>
             <CancelBooking token={token} />
           </>
