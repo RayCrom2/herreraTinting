@@ -16,7 +16,8 @@ export type BookingStatus =
 // Keep in sync with the exclude constraint and book_appointment in supabase/schema.sql.
 export const ACTIVE_BOOKING_STATUSES: BookingStatus[] = ["scheduled", "in_progress"];
 
-// Statuses shown on the staff calendar: everything but cancelled, so past jobs stay visible.
+// Statuses drawn on the staff calendar, so past jobs stay visible. Cancelled bookings are in
+// the list under it instead (CancelledList).
 export const CALENDAR_STATUSES: BookingStatus[] = ["scheduled", "in_progress", "no_show", "completed"];
 export type BookingsByDate = Record<string, { start: number; end: number }[]>;
 
