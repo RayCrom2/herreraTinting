@@ -353,6 +353,9 @@ function emailLinks() {
   };
 }
 
+// Sender of the owner_* emails. The domain must be verified in Resend, or they're rejected.
+const OWNER_EMAIL_FROM = "Herrera Tinting <no-reply@herreratinting.com>";
+
 interface resendKeysProps {
     key: string | undefined;
     message: string;
@@ -400,7 +403,8 @@ vehicle?: VehicleDetails; // only the owner_new_quote email uses it
 }): Promise<boolean> { // true only when Resend accepted the email; every failure is logged here
 
     const key = resendKeys[keyType].key;
-    const from = process.env.EMAIL_AUTO_REPLY;
+    const toOwner = keyType.startsWith("owner_");
+    const from = toOwner ? OWNER_EMAIL_FROM : process.env.EMAIL_AUTO_REPLY;
 
     if (!key || !from) {
         console.error(`[confirmation] Missing resendKeys[${keyType}]`);
@@ -416,7 +420,7 @@ vehicle?: VehicleDetails; // only the owner_new_quote email uses it
     const { error } = await resend.emails.send({
       from,
       to: recipient,
-      // Replies reach the team's inbox rather than the auto-reply address.
+      // Customer replies go to EMAIL_AUTO_REPLY; owner emails are no-reply.
       replyTo: from,
       subject,
       // Both bodies: inboxes show the html; the text is for clients that can't, and spam
@@ -426,7 +430,7 @@ vehicle?: VehicleDetails; // only the owner_new_quote email uses it
         subject,
         blocks: paragraphs,
         links: emailLinks(),
-        toOwner: keyType.startsWith("owner_"), // no "Need help?" links in the shop's own emails
+        toOwner, // no "Need help?" links in the shop's own emails
       }),
     });
     if (error) {
