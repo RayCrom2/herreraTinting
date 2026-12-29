@@ -44,7 +44,7 @@ export default function Turnstile({ action, resetKey }: { action: string; resetK
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         onReady={() => setScriptReady(true)}
       />
-      <div ref={containerRef} />
+      <div ref={containerRef} className="flex justify-center" />
     </>
   );
 }
