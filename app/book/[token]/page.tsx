@@ -266,8 +266,11 @@ async function BookAppointment({
           <LocationRow />
           <dt className="text-zinc-400">Vehicle</dt>
           <dd className="font-medium">{vehicle}</dd>
+
           <dt className="text-zinc-400">Film Type</dt>
-          <dd className="font-medium">{filmLabels[filmType]}</dd>
+          <dd className="font-medium">
+            {filmType !== null ? filmLabels[filmType] : "Removal only"}
+          </dd>
           <dt className="text-zinc-400">Total:</dt>
           <dd className="font-medium">{formatMoney(totalPrice ?? 0)}</dd>
         </dl>
