@@ -39,7 +39,7 @@
     0 30px 70px -24px rgb(227 22 30 / 0.7);
 
   /* animate-sheet-up: the quote/privacy sheets slide up as they open. */
-  --animate-sheet-up: sheet-up 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-sheet-up: sheet-up 0.6s cubic-bezier(0.32, 0.72, 0, 1);
   @keyframes sheet-up {
     from {
       transform: translateY(40px);
