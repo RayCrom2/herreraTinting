@@ -269,7 +269,7 @@ async function BookAppointment({
 
           <dt className="text-zinc-400">Film Type</dt>
           <dd className="font-medium">
-            {filmType !== null ? filmLabels[filmType] : "Removal only"}
+            {filmType !== "Removal" ? filmLabels[filmType] : "Removal only"}
           </dd>
           <dt className="text-zinc-400">Total:</dt>
           <dd className="font-medium">{formatMoney(totalPrice ?? 0)}</dd>
