@@ -61,7 +61,7 @@ export async function bookAppointment(_prevState: BookState, formData: FormData)
 
   const {data: details, error: detailsError} = await supabase
     .from("booking_links")
-    .select("bookings( starts_at, ends_at ), quote_links( quote_requests( first_name, last_name, email, vehicle_make, vehicle_model, vehicle_year, confirmed_at ), quotes( removal_price_cents, film_type, quote_items( install_price_cents, section, removal )))")
+    .select("bookings( starts_at, ends_at ), quote_links( quote_requests( first_name, last_name, email, phone, vehicle_make, vehicle_model, vehicle_year, confirmed_at ), quotes( removal_price_cents, film_type, quote_items( install_price_cents, section, removal )))")
     .eq("token_hash", hashToken(token))
     .maybeSingle<BookingEmailDetails>()
 

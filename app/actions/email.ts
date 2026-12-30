@@ -6,6 +6,7 @@ import {
   filmLabels,
   formatMinutes,
   formatMoney,
+  formatPhone,
   formatProperNoun,
   quoteTotalCents,
 } from "@/app/lib/quote";
@@ -22,6 +23,7 @@ export type BookingEmailDetails = {
       first_name: string;
       last_name?: string | null; // only bookAppointment selects it, for the owner email
       email: string | null;
+      phone?: string | null; // same: only for the owner email
       vehicle_make: string | null;
       vehicle_model: string | null;
       vehicle_year: number | null;
@@ -108,6 +110,7 @@ function buildEmail(
     note,
     startsAt,
     vehicle: requestVehicle,
+    phone,
   }: {
     recipientName: string;
     code?: string;
@@ -116,6 +119,7 @@ function buildEmail(
     note?: string;
     startsAt?: string;
     vehicle?: VehicleDetails;
+    phone?: string | null;
   },
 ): EmailContent {
   switch (keyType) {
@@ -289,7 +293,10 @@ function buildEmail(
         subject: `New quote request: ${recipientName}`,
         paragraphs: [
           `**${recipientName}** is waiting for a quote.`,
-          `Vehicle: ${vehicleName(requestVehicle) || "not on file"}`,
+          [
+            `Vehicle: ${vehicleName(requestVehicle) || "not on file"}`,
+            `Phone: ${phone ? formatPhone(phone) : "not on file"}`,
+          ].join("\n"),
           `They've been told to expect it within 24 hours.`,
           { button: "Open the dashboard", url: `${siteUrl()}/staff` },
         ],
@@ -301,12 +308,14 @@ function buildEmail(
       const end = new Date(booking.bookings.ends_at);
       const day = appointmentDay.format(start);
       const vehicle = vehicleName(booking.quote_links.quote_requests);
+      const customerPhone = booking.quote_links.quote_requests.phone;
       return {
         subject: `New booking: ${recipientName}, ${day} at ${appointmentTime.format(start)}`,
         paragraphs: [
           `**${recipientName}** is scheduled for ${day}.`,
           [
             `Vehicle: ${vehicle || "not on file"}`,
+            `Phone: ${customerPhone ? formatPhone(customerPhone) : "not on file"}`,
             `Drop-off: ${appointmentTime.format(start)}`,
             `Estimated finish: ${appointmentTime.format(end)}`,
           ].join("\n"),
@@ -389,6 +398,7 @@ booking,
 note,
 startsAt,
 vehicle,
+phone,
 }:
 {
 recipient: string;
@@ -400,6 +410,7 @@ booking?: BookingEmailDetails; // the booking_confirmation and reminder emails u
 note?: string; // staff's note to the customer; only the send_quote_link email uses it
 startsAt?: string; // the cancelled appointment's start; only the cancellation emails use it
 vehicle?: VehicleDetails; // only the owner_new_quote email uses it
+phone?: string | null; // the customer's; only the owner_new_quote email uses it
 }): Promise<boolean> { // true only when Resend accepted the email; every failure is logged here
 
     const key = resendKeys[keyType].key;
@@ -415,7 +426,7 @@ vehicle?: VehicleDetails; // only the owner_new_quote email uses it
 
   try {
     // Inside the try so a buildEmail mistake (e.g. no code) returns false instead of crashing the caller.
-    const { subject, paragraphs } = buildEmail(keyType, { recipientName, code, link, booking, note, startsAt, vehicle });
+    const { subject, paragraphs } = buildEmail(keyType, { recipientName, code, link, booking, note, startsAt, vehicle, phone });
     const resend = new Resend(key);
     const { error } = await resend.emails.send({
       from,
@@ -451,17 +462,19 @@ export async function notifyOwner({
   booking,
   startsAt,
   vehicle,
+  phone,
 }: {
   keyType: "owner_new_quote" | "owner_booking" | "owner_cancellation" | "owner_staff_cancellation";
   customerName: string;
   booking?: BookingEmailDetails;
   startsAt?: string;
   vehicle?: VehicleDetails;
+  phone?: string | null;
 }): Promise<boolean> {
   const owner = process.env.OWNER_EMAIL;
   if (!owner) {
     console.error(`[owner] OWNER_EMAIL isn't set, so the ${keyType} email wasn't sent`);
     return false;
   }
-  return sendEmail({ recipient: owner, recipientName: customerName, keyType, booking, startsAt, vehicle });
+  return sendEmail({ recipient: owner, recipientName: customerName, keyType, booking, startsAt, vehicle, phone });
 }

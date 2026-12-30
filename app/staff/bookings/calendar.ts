@@ -55,6 +55,7 @@ export type BookingDetail = {
           first_name: string;
           last_name: string | null;
           email: string | null;
+          phone: string | null;
           vehicle_year: string;
           vehicle_make: string;
           vehicle_model: string;

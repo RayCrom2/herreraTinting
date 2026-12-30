@@ -14,6 +14,7 @@ import { supabase as admin } from "@/app/lib/supabase/admin";
 import {
   filmLabels,
   formatMinutes,
+  formatPhone,
   formatProperNoun,
   quoteTotalCents,
   formatMoney,
@@ -130,7 +131,7 @@ async function BookAppointment({
     const { data: booking, error: bookingError } = await admin
       .from("bookings")
       .select(
-        "starts_at, ends_at, status, booking_links ( quote_links (quote_requests (first_name, last_name, email, vehicle_year, vehicle_make, vehicle_model)))",
+        "starts_at, ends_at, status, booking_links ( quote_links (quote_requests (first_name, last_name, email, phone, vehicle_year, vehicle_make, vehicle_model)))",
       )
       .eq("booking_link_id", link.id)
       .maybeSingle<{
@@ -143,6 +144,7 @@ async function BookAppointment({
               first_name: string;
               last_name: string | null;
               email: string | null;
+              phone: string | null;
               vehicle_year: number | null;
               vehicle_make: string | null;
               vehicle_model: string | null;
@@ -212,6 +214,10 @@ async function BookAppointment({
             <dd className="font-medium">{customerName}</dd>
             <dt className="text-zinc-400">Email:</dt>
             <dd className="break-all font-medium">{customer.email ?? "—"}</dd>
+            <dt className="text-zinc-400">Phone:</dt>
+            <dd className="font-medium">
+              {customer.phone ? formatPhone(customer.phone) : "—"}
+            </dd>
             <dt className="text-zinc-400">Vehicle:</dt>
             <dd className="font-medium">{vehicle}</dd>
             <dt className="text-zinc-400">Date</dt>

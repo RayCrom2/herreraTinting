@@ -6,6 +6,7 @@ import {
   sortByFilm,
   sortBySection,
   type PricingQuote,
+  formatPhone,
   formatProperNoun,
 } from "../../../lib/quote";
 import PricingForm from "./PricingForm";
@@ -49,7 +50,7 @@ async function QuoteRequestDetail({
         .from("quote_requests")
         .select(
           `
-          id, created_at, first_name, last_name, email,
+          id, created_at, first_name, last_name, email, phone,
           vehicle_type, vehicle_year, vehicle_make, vehicle_model, removal_request, old_tint_condition, comment, replied_at,
           quotes ( id, film_type, removal_price_cents, duration_minutes, staff_note, quote_items ( id, section, install, removal, install_price_cents ) ),
           quote_links ( status, booking_links ( status ) )
@@ -141,6 +142,17 @@ async function QuoteRequestDetail({
               </a>
             </>
           )}
+          {request.phone && (
+            <>
+              {" · "}
+              <a
+                href={`tel:${request.phone}`}
+                className="whitespace-nowrap text-red-400 hover:underline"
+              >
+                {formatPhone(request.phone)}
+              </a>
+            </>
+          )}
         </p>
         <div>
           <div className="flex mt-1 relative h-12">
@@ -169,7 +181,11 @@ async function QuoteRequestDetail({
         locked={locked}
         customerResponded={customerResponded}
         customerScheduled={customerScheduled}
-        customer={{ firstName: request.first_name, email: request.email }}
+        customer={{
+          firstName: request.first_name,
+          email: request.email,
+          phone: request.phone,
+        }}
         vehicleType={vehicleType}
         prices={prices}
         currentCondition={request.old_tint_condition}

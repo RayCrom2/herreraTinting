@@ -3,6 +3,7 @@ import {
   filmLabels,
   formatMinutes,
   formatMoney,
+  formatPhone,
   formatProperNoun,
   sectionLabels,
   sortBySection,
@@ -131,6 +132,19 @@ export default function BookingDetails({
                     className="break-all text-red-400 hover:underline"
                   >
                     {request.email}
+                  </a>
+                ) : (
+                  <p className="text-zinc-500">—</p>
+                )}
+              </div>
+              <div>
+                <p className={heading}>Phone</p>
+                {request.phone ? (
+                  <a
+                    href={`tel:${request.phone}`}
+                    className="text-red-400 hover:underline"
+                  >
+                    {formatPhone(request.phone)}
                   </a>
                 ) : (
                   <p className="text-zinc-500">—</p>

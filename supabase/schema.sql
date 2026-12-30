@@ -26,6 +26,7 @@ create table quote_requests (
                     char_length(email) <= 254
                     and email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'          -- loose shape check; real proof is a sent email
                   ),
+  phone           text check (phone ~ '^[0-9]{10}$'),           -- US number, digits only (parsePhone); nullable for hand-added leads
 
   vehicle_type    text check (vehicle_type in ('coupe', 'sedan', 'suv', 'extcab', 'truck2', 'truck4')),
   vehicle_year    int  check (vehicle_year between 1800 and 2100),
@@ -121,7 +122,8 @@ create or replace function public.submit_quote_request(
   p_removal_windows text[],   -- e.g. {'front-sides','sunroof'}
   p_old_tint_condition text[], -- e.g {'bubbly', 'blurry_hazy'}
   p_code_hash text,
-  p_comment        text default null   -- optional, so it goes last
+  p_comment        text default null,  -- optional, so these go last
+  p_phone          text default null   -- 10 digits; required by requestQuote, not here
 )
 returns uuid                    -- the new quote_requests.id
 language plpgsql
@@ -145,8 +147,8 @@ begin
 
 
 
-  insert into public.quote_requests (first_name, last_name, email, vehicle_type, vehicle_year, vehicle_make, vehicle_model, removal_request, old_tint_condition, source, comment)
-  values (p_first_name, p_last_name, p_email, p_vehicle_type, p_vehicle_year, p_vehicle_make, p_vehicle_model, p_removal_request, nullif(p_old_tint_condition, '{}'), p_source, p_comment)
+  insert into public.quote_requests (first_name, last_name, email, phone, vehicle_type, vehicle_year, vehicle_make, vehicle_model, removal_request, old_tint_condition, source, comment)
+  values (p_first_name, p_last_name, p_email, p_phone, p_vehicle_type, p_vehicle_year, p_vehicle_make, p_vehicle_model, p_removal_request, nullif(p_old_tint_condition, '{}'), p_source, p_comment)
   returning id into v_request_id;
 
   insert into public.email_verification (request_id, code_hash)
@@ -175,9 +177,9 @@ end;
 $$;
 
 -- Only server code should call it
-revoke execute on function public.submit_quote_request(text, text, text, text, int, text, text, text, text, text[], text, text[], text[], text, text)
+revoke execute on function public.submit_quote_request(text, text, text, text, int, text, text, text, text, text[], text, text[], text[], text, text, text)
   from public, anon, authenticated;
-grant execute on function public.submit_quote_request(text, text, text, text, int, text, text, text, text, text[], text, text[], text[], text, text)
+grant execute on function public.submit_quote_request(text, text, text, text, int, text, text, text, text, text[], text, text[], text[], text, text, text)
   to service_role;
 
 -- 6. Staff access: logged-in staff (the authenticated role) via app/lib/dal.ts.
