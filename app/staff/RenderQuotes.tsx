@@ -5,6 +5,7 @@ import type { Request } from "@/app/lib/quote";
 import {
   filmLabels,
   sortSections,
+  formatPhone,
   formatProperNoun,
   shopDateFormat,
   sectionLabels,
@@ -60,13 +61,16 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
           return false;
         });
 
-  // Match the search against name, email, and vehicle, ignoring case.
+  // Match the search against name, email, phone, and vehicle, ignoring case.
+  // Phone is listed both ways, so "7075089273" and "(707) 508" each find it.
   const query = search.trim().toLowerCase();
   const filtered = byStatus.filter((r) =>
     [
       r.first_name,
       r.last_name,
       r.email,
+      r.phone,
+      r.phone && formatPhone(r.phone),
       r.vehicle_type,
       r.vehicle_year,
       r.vehicle_make,
@@ -91,7 +95,7 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search name, email, vehicle…"
+          placeholder="Search name, email, phone, vehicle…"
           className="w-full md:mr-auto md:w-72 rounded border border-zinc-700 bg-transparent px-3 py-2 text-sm placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none"
         />
         <button
@@ -172,6 +176,12 @@ export default function RenderQuote({ requests }: { requests: Request[] }) {
                     <span className="wrap-break-word text-sm text-zinc-400">
                       {" "}
                       · <span className="text-red-400">{r.email}</span>
+                    </span>
+                  )}
+                  {r.phone && (
+                    <span className="whitespace-nowrap text-sm text-zinc-400">
+                      {" "}
+                      · {formatPhone(r.phone)}
                     </span>
                   )}
                 </p>

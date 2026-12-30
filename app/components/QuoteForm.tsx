@@ -611,6 +611,23 @@ export default function QuoteForm() {
         <FieldError message={errors.email} />
       </div>
 
+      <div>
+        <label htmlFor="phone" className={labelClass}>
+          Phone Number <span className={requiredMark}>*</span>
+        </label>
+        <input
+          id="phone"
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          maxLength={25}
+          placeholder="e.g. 707-555-0123"
+          defaultValue={values.phone}
+          className={inputClass}
+        />
+        <FieldError message={errors.phone} />
+      </div>
+
       {/* Mobile: Type & Year side by side, then Make & Model. */}
       <div className="grid grid-cols-2 gap-x-3 gap-y-[18px] sm:grid-cols-4">
         <div>

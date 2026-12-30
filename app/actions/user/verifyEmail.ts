@@ -23,7 +23,7 @@ export async function verifyEmail(
   const {data, error} = await supabase
   .from("email_verification")
   // quote_requests(...) follows request_id to the request, for the emails below.
-  .select("code_hash, attempts, last_sent_at, quote_requests (email, first_name, last_name, vehicle_year, vehicle_make, vehicle_model)")
+  .select("code_hash, attempts, last_sent_at, quote_requests (email, first_name, last_name, phone, vehicle_year, vehicle_make, vehicle_model)")
   .eq("request_id", requestId)
   // request_id points at one request, so the embed is a single object, not an array.
   // The client can't know that without generated types, so the shape is given here.
@@ -31,7 +31,7 @@ export async function verifyEmail(
     code_hash: string;
     attempts: number;
     last_sent_at: string;
-    quote_requests: { email: string | null; first_name: string; last_name: string | null } & VehicleDetails;
+    quote_requests: { email: string | null; first_name: string; last_name: string | null; phone: string | null } & VehicleDetails;
   }>();
 
   if (error) {
@@ -103,6 +103,7 @@ export async function verifyEmail(
       keyType: "owner_new_quote",
       customerName: customerFullName(request.first_name, request.last_name),
       vehicle: request,
+      phone: request.phone,
     });
     if (!ownerSent) {
       console.error(`Owner new-quote notification failed for request ${requestId}; the email is still verified.`);

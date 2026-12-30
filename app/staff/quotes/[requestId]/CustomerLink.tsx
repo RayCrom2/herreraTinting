@@ -26,7 +26,11 @@ const wording = {
   },
 };
 
-export type Customer = { firstName: string; email: string | null };
+export type Customer = {
+  firstName: string;
+  email: string | null;
+  phone: string | null;
+};
 // Shown once after sending. The database keeps only the link's hash, so it can't be shown again.
 export default function CustomerLink({
   url,
@@ -79,6 +83,16 @@ export default function CustomerLink({
             Email customer
           </a>
         )}
+        {customer.phone && (
+          // Opens the device's texting app with the message filled in; staff press send.
+          // "?&body=" rather than "?body=": iPhones and Androids both understand it.
+          <a
+            href={`sms:+1${customer.phone}?&body=${encodeURIComponent(text)}`}
+            className={linkButtonClass}
+          >
+            Text customer
+          </a>
+        )}
         <button
           type="button"
           onClick={() => copy("message")}
@@ -95,8 +109,8 @@ export default function CustomerLink({
         </button>
       </div>
       <p className="mt-2 text-xs text-zinc-400">
-        If Email customer doesn&apos;t open a mail app, use Copy message and
-        paste it into your email. The full link isn&apos;t stored, so it
+        If Email customer or Text customer doesn&apos;t open an app, use Copy
+        message and paste it into your email or text. The full link isn&apos;t stored, so it
         can&apos;t be shown again after you leave this page.
       </p>
     </div>

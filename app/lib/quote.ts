@@ -116,6 +116,12 @@ export function formatProperNoun(s: string | null | undefined) {
   if (!s) return;
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+// "7075089273" -> "(707) 508-9273". Anything not stored as 10 digits is shown as it is.
+export function formatPhone(phone: string) {
+  return phone.replace(/^(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3");
+}
+
 // "120", "120.5", "$1,200.00" -> cents. Blank -> null (not priced yet). Anything else -> NaN.
 export function dollarsToCents(input: string): number | null {
   const cleaned = input.replace(/[$,\s]/g, "");
@@ -164,6 +170,7 @@ export type Request = {
   first_name: string;
   last_name: string | null;
   email: string | null;
+  phone: string | null;
   vehicle_type: string | null;
   vehicle_year: number | null;
   vehicle_make: string | null;

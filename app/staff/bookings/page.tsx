@@ -102,7 +102,7 @@ async function loadBookingDetails(
       quote_links ( quotes (
         film_type, removal_price_cents, duration_minutes, staff_note,
         quote_items ( section, install, removal, install_price_cents ),
-        quote_requests ( first_name, last_name, email, vehicle_year, vehicle_make, vehicle_model, old_tint_condition, comment ))))`,
+        quote_requests ( first_name, last_name, email, phone, vehicle_year, vehicle_make, vehicle_model, old_tint_condition, comment ))))`,
     )
     .eq("id", bookingId)
     .maybeSingle();

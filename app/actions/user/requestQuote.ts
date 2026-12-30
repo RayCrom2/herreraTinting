@@ -5,6 +5,7 @@ import { sendEmail } from "../email";
 import { randomInt } from "node:crypto";
 import { hashToken } from "../../lib/quoteLinks";
 import { verifyTurnstile } from "../../lib/turnstile";
+import { parsePhone } from "../../lib/validation";
 import { CONTACT } from "@/app/(site)/site";
 
 interface errorChecks {
@@ -18,6 +19,7 @@ const requiredFields: Record<string, errorChecks> = {
   firstName: {message: "Please enter your first name.", maxLength: 50},
   lastName: {message: "Please enter your last name.", maxLength: 100},
   email: {message: "Please enter your email address.", maxLength: 254},
+  phone: {message: "Please enter your phone number.", maxLength: 25},
   vehicleType: {message: "Please select an option that best describes your vehicle type."},
   vehicleYear: {message: "Please enter your vehicle's year.", maxLength: 5, min: 1800, max: 2100},
   vehicleMake: {message: "Please enter your vehicle's make.", maxLength: 50},
@@ -97,6 +99,11 @@ export async function requestQuote(_prevState: FormState, formData: FormData): P
     errors.email = "Please enter a valid email address, like name@example.com.";
   }
 
+  const phone = parsePhone(String(values.phone ?? ""));
+  if (!errors.phone && !phone) {
+    errors.phone = "Please enter a valid 10-digit US phone number, like 707-555-0123.";
+  }
+
   if (Object.keys(errors).length > 0) {
     return { success: false, errors, values };
   }
@@ -129,6 +136,7 @@ export async function requestQuote(_prevState: FormState, formData: FormData): P
     p_old_tint_condition: removalRequest === "yes" ? values.oldTintCondition : null,
     p_code_hash: hashToken(code),
     p_comment: values.comment || null,
+    p_phone: phone,
   });
 
   if (error) {
