@@ -16,7 +16,8 @@ import {
 import { requestQuote } from "../actions/user/requestQuote";
 import { verifyEmail } from "../actions/user/verifyEmail";
 import { resendCode } from "../actions/user/resendCode";
-import Turnstile from "./Turnstile";
+import Turnstile, { TurnstileStatus } from "./Turnstile";
+import { CONTACT } from "@/app/(site)/site";
 
 const filmOptions = [
   {
@@ -511,6 +512,7 @@ export default function QuoteForm() {
   );
   const { errors, values } = state;
   const [isVerified, setIsVerified] = useState(false);
+  const [botCheck, setBotCheck] = useState<TurnstileStatus>("pending");
 
   if (state.success) {
     return (
@@ -828,11 +830,19 @@ export default function QuoteForm() {
         <FieldError message={errors.terms} />
       </div>
 
-      <Turnstile action="quote" resetKey={state} />
+      <div>
+        <Turnstile action="quote" resetKey={state} onStatusChange={setBotCheck} />
+        {botCheck === "error" && (
+          <FieldError
+            message={`Our security check couldn't load. Try refreshing the page or turning off your ad blocker, or call us at ${CONTACT.phoneDisplay}.`}
+          />
+        )}
+      </div>
 
+      {/* Disabled until the security check hands over a token, so a quick submit can't fail on a missing one. */}
       <button
         type="submit"
-        disabled={isPending}
+        disabled={isPending || botCheck !== "ready"}
         className="min-h-[50px] w-full cursor-pointer rounded-full bg-brand px-6 text-[17px] text-white transition-colors hover:bg-brand-dk disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isPending ? "Sending..." : "Request My Free Quote"}

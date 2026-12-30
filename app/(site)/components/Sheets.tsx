@@ -61,8 +61,15 @@ export function SheetProvider({
           <h4 className="pt-2 font-semibold text-fg">Information</h4>
           <p>
             We may collect and store your email address only to contact you and share updates or promotions related to Herrera
-            Tinting. We do not sell or share your information with third parties
-            for marketing or any other purpose.
+            Tinting. We do not sell your information, and we never share it
+            with third parties for their own marketing or use.
+          </p>
+          <p>
+            We use a few trusted service providers to run this site:
+            Cloudflare protects our forms from spam and bots (it may check
+            details like your IP address and browser), Resend delivers our
+            emails, and Supabase stores your quote requests. They handle your
+            information only to provide these services to us.
           </p>
           <p>
             You can opt out at any time. To stop receiving updates or

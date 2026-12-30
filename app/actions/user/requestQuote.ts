@@ -5,6 +5,7 @@ import { sendEmail } from "../email";
 import { randomInt } from "node:crypto";
 import { hashToken } from "../../lib/quoteLinks";
 import { verifyTurnstile } from "../../lib/turnstile";
+import { CONTACT } from "@/app/(site)/site";
 
 interface errorChecks {
     message: string,
@@ -102,7 +103,11 @@ export async function requestQuote(_prevState: FormState, formData: FormData): P
 
   // Checked after the fields so a typo doesn't spend the single-use token.
   if (!(await verifyTurnstile(formData.get("cf-turnstile-response"), "quote"))) {
-    return { success: false, errors: { form: "We couldn't confirm you're not a bot. Please try again." }, values };
+    return {
+      success: false,
+      errors: { form: `Please complete the security check and try again. If it keeps happening, call us at ${CONTACT.phoneDisplay}.` },
+      values,
+    };
   }
 
   const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
